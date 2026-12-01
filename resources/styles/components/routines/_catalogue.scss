@@ -15,7 +15,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: $size-4;
-    align-items: start;
+    align-items: stretch;
 
     margin-block-end: $size-12;
 
@@ -30,6 +30,20 @@
 .routine-card {
     width: 100%;
     min-width: 0;
+
+    .routine-cover__content {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+
+        .button {
+            margin-block-start: auto;
+        }
+    }
+
+    .routine-cover__header {
+        padding-block-end: $size-4;
+    }
 
     .routine-cover__media {
         aspect-ratio: 4 / 5;
