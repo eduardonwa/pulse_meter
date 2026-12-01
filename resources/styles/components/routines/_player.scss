@@ -484,6 +484,12 @@
     }
 }
 
+// Keep AlphaTab's internal cursor layers below sticky playback controls.
+[data-alphatab],
+.tab-editor__guitar-pro-preview {
+    isolation: isolate;
+}
+
 /* AlphaTex */
 /* cursor sobre la nota*/
 .at-cursor-beat {
