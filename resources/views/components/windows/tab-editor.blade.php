@@ -149,7 +149,7 @@
                 <div class="tab-editor__import-panel" x-show="guitarProOpen" x-cloak role="region" aria-label="Guitar Pro preview">
                     <div class="tab-editor__import-result">
                         <strong x-text="guitarProTitle || 'Guitar Pro'"></strong>
-                        <p>Preview the entire track or a range of measures. Saving the selection as an exercise is not available yet.</p>
+                        <p>Preview the entire track or selected measures. Saving the selection as an exercise is not available yet.</p>
                         <p x-show="guitarProLoading" role="status">Loading Guitar Pro file…</p>
                         <p x-show="guitarProError" x-text="guitarProError" role="alert"></p>
                         <label class="tab-editor__field" x-show="guitarProTracks.length">
@@ -164,21 +164,13 @@
                     <div x-show="guitarProTracks.length" class="tab-editor__import-result">
                         <label class="tab-editor__field">
                             <span>Measures</span>
-                            <select x-model="guitarProRangeMode">
-                                <option value="full">Entire track</option>
-                                <option value="range">Selected measures</option>
-                            </select>
+                            <input type="text" x-model="guitarProMeasures" placeholder="e.g. 4-10, 15, 2" maxlength="4000">
+                            <small>Leave empty to import the entire track. <span x-text="guitarProMeasureCount"></span> measures available.</small>
                         </label>
-                        <div x-show="guitarProRangeMode === 'range'">
-                            <label class="tab-editor__field">
-                                <span>From measure</span>
-                                <input type="number" min="1" :max="guitarProMeasureCount" step="1" x-model.number="guitarProFrom">
-                            </label>
-                            <label class="tab-editor__field">
-                                <span>To measure</span>
-                                <input type="number" min="1" :max="guitarProMeasureCount" step="1" x-model.number="guitarProTo">
-                            </label>
-                        </div>
+                        <label>
+                            <input type="checkbox" x-model="guitarProInsertRests" :disabled="!guitarProMeasures.trim()">
+                            Insert a rest measure between non-consecutive measures
+                        </label>
                         <button class="button" data-type="outline" type="button" :disabled="!guitarProReady" @click="applyGuitarProSelection()">Preview selection</button>
                     </div>
                     <div x-ref="guitarProPreview" wire:ignore></div>
