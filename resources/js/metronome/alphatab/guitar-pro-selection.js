@@ -1,0 +1,107 @@
+export function parseGuitarProMeasures(value, count) {
+    if (!Number.isSafeInteger(count) || count < 1) throw new Error('No measures found.')
+    if (!value.trim()) return null
+    const result = []
+    for (const token of value.split(',')) {
+        const match = token.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/)
+        if (!match) throw new Error('Use measure numbers or ranges, e.g. 4-10, 15, 2.')
+        const start = Number(match[1]), end = Number(match[2] ?? match[1])
+        if (start < 1 || end > count || end < start) throw new Error('Measures must be between 1 and ' + count + '.')
+        if (result.length + end - start + 1 > 1000) throw new Error('Select at most 1000 measures.')
+        for (let n = start; n <= end; n++) result.push(n)
+    }
+    return result
+}
+
+export function guitarProSequence(measures, insertRests) {
+    return measures.flatMap((number, index) =>
+        insertRests && index > 0 && number !== measures[index - 1] + 1
+            ? [{ rest: true, source: measures[index - 1] }, { rest: false, source: number }]
+            : [{ rest: false, source: number }])
+}
+
+// Work on the serialized graph, never on the source score. Use the preceding
+// measure's meter for a separator and its ending tempo for the count-through.
+export function buildGuitarProSelection(alphaTab, score, trackIndex, measures, insertRests, settings) {
+    const converter = alphaTab.model.JsonConverter
+    const original = JSON.parse(converter.scoreToJson(score))
+    const key = (object, name) => Object.keys(object).find(k => k.toLowerCase() === name.toLowerCase()) ?? name
+    const get = (object, name) => object?.[key(object ?? {}, name)]
+    const set = (object, name, value) => { object[key(object, name)] = value }
+    const clone = object => JSON.parse(JSON.stringify(object))
+    const masterBars = get(original, 'masterBars')
+    const tracks = get(original, 'tracks')
+    const track = tracks?.[trackIndex]
+    if (!track || !masterBars?.length) throw new Error('Invalid Guitar Pro score.')
+    const sequence = guitarProSequence(measures, insertRests)
+    const tempos = []
+    let tempo = get(original, 'tempo') || 120
+    for (const bar of masterBars) {
+        const automations = get(bar, 'tempoAutomations') ?? []
+        const start = automations.find(a => Number(get(a, 'ratioPosition') ?? 0) === 0)
+        tempos.push(start ? get(start, 'value') : tempo)
+        for (const automation of automations) tempo = get(automation, 'value') ?? tempo
+    }
+    const tempoAtEnd = index => {
+        const automations = get(masterBars[index], 'tempoAutomations') ?? []
+        return automations.length ? get(automations.at(-1), 'value') : tempos[index]
+    }
+    const output = clone(original)
+    const selectedTrack = clone(track)
+    set(output, 'tracks', [selectedTrack])
+    set(output, 'tempo', tempos[measures[0] - 1])
+    set(output, 'masterBars', sequence.map((entry, index) => {
+        const sourceIndex = entry.source - 1
+        const bar = clone(masterBars[sourceIndex])
+        set(bar, 'index', index)
+        // Explicit selection is linear: do not jump through original repeats.
+        set(bar, 'isRepeatStart', false)
+        set(bar, 'repeatCount', 0)
+        set(bar, 'alternateEndings', 0)
+        set(bar, 'directions', [])
+        const previous = sequence[index - 1]
+        const discontinuity = !previous || previous.rest || entry.source !== previous.source + 1
+        let automations = entry.rest ? [] : (get(bar, 'tempoAutomations') ?? [])
+        if ((entry.rest || discontinuity) && !automations.some(a => Number(get(a, 'ratioPosition') ?? 0) === 0)) {
+            // AlphaTab AutomationType.Tempo is 0.
+            automations = [{ type: 0, value: entry.rest ? tempoAtEnd(sourceIndex) : tempos[sourceIndex], ratioPosition: 0, isLinear: false }, ...automations]
+        }
+        set(bar, 'tempoAutomations', automations)
+        return bar
+    }))
+    for (const staff of get(selectedTrack, 'staves')) {
+        const bars = get(staff, 'bars')
+        set(staff, 'bars', sequence.map((entry, index) => {
+            const source = bars[entry.source - 1]
+            if (!source) throw new Error('The selected track has missing measures.')
+            const bar = clone(source)
+            set(bar, 'index', index)
+            const previous = sequence[index - 1], next = sequence[index + 1]
+            const incoming = previous && !previous.rest && entry.source === previous.source + 1
+            const outgoing = next && !next.rest && next.source === entry.source + 1
+            for (const voice of get(bar, 'voices')) {
+                if (entry.rest) {
+                    // A whole-bar rest is represented by a single whole rest beat.
+                    set(voice, 'beats', [{ duration: 1, notes: [], isEmpty: false }])
+                    continue
+                }
+                const beats = get(voice, 'beats')
+                for (const [beatIndex, beat] of beats.entries()) {
+                    for (const note of get(beat, 'notes') ?? []) {
+                        if (!incoming && beatIndex === 0) {
+                            set(note, 'isTieDestination', false)
+                            set(note, 'isHammerPullDestination', false)
+                        }
+                        if (!outgoing && beatIndex === beats.length - 1) {
+                            set(note, 'isHammerPullOrigin', false)
+                            // Shift and legato slides require a destination.
+                            if ([1, 2].includes(get(note, 'slideOutType'))) set(note, 'slideOutType', 0)
+                        }
+                    }
+                }
+            }
+            return bar
+        }))
+    }
+    return converter.jsonToScore(JSON.stringify(output), settings)
+}
