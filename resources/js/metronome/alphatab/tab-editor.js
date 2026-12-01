@@ -404,6 +404,18 @@ export function toggleTabPalmMute(beats, indices) {
         : beat);
 }
 
+// Standard left-hand vibrato applies to selected single notes, not rests or chords.
+export function toggleTabVibrato(beats, indices) {
+    const targets = new Set(indices.filter(index => Number.isInteger(index) && tabBeatNotes(beats[index]).length === 1));
+    if (!targets.size) return beats;
+    const enable = [...targets].some(index => !beats[index].vibrato);
+    return beats.map((beat, index) => {
+        if (!targets.has(index)) return beat;
+        const { vibrato, ...rest } = beat;
+        return enable ? { ...rest, vibrato: true } : rest;
+    });
+}
+
 export function toggleTabPickStroke(beats, indices, direction) {
     if (!['sd', 'su'].includes(direction)) throw new RangeError('Invalid pick stroke');
     const targets = new Set(indices.filter(index => tabBeatNotes(beats[index]).length));
@@ -423,6 +435,7 @@ export function setTabBeatNote(beat, fret, string) {
     notes.push({ fret, string });
     notes.sort((a, b) => a.string - b.string);
     const { fret: _fret, string: _string, notes: _notes, ...rhythm } = beat;
+    if (notes.length > 1) delete rhythm.vibrato;
     return notes.length === 1
         ? { ...rhythm, ...notes[0] }
         : { ...rhythm, notes };
@@ -450,7 +463,7 @@ export function serializeTabDraft(draft, numerator = 4, bpm = 100, denominator =
             if (beat.slide && (!validTabSlide(draft.beats, beat.index, beat.slide) || beat.legato)) {
                 throw new RangeError('Invalid slide.');
             }
-            const effects = [beat.legato ? 'h' : null, beat.palmMute ? 'pm' : null, beat.tie ? 't' : null, beat.slide].filter(Boolean);
+            const effects = [beat.legato ? 'h' : null, beat.palmMute ? 'pm' : null, beat.tie ? 't' : null, beat.slide, beat.vibrato ? 'v' : null].filter(Boolean);
             const content = beat.rest ? 'r' : notes.length === 1
                 ? `${notes[0].fret}.${notes[0].string}${effects.length ? `{${effects.join(' ')}}` : ''}`
                 : `(${notes.map(note => `${note.fret}.${note.string}${beat.palmMute ? '{pm}' : ''}`).join(' ')})`;
@@ -500,7 +513,7 @@ export function parseTabDraft(alphaTex) {
             measure = measure.slice(change[0].length);
         }
         if (beats.length) breaks.push(beats.length);
-        const tokens = measure.trim().match(/:\d+\s+(?:\((?:\d+\.\d+(?:\{pm\})?\s*){2,6}\)|\d+\.\d+(?:\{(?:(?:h|pm|t|ss|sl|sib|sia|sou|sod)(?: (?:h|pm|t|ss|sl|sib|sia|sou|sod))*)\})?|r)(?:\s+\{\s*(?:d|tu 3|sd|su)(?:\s+(?:d|tu 3|sd|su))*\s*\})?/g) ?? [];
+        const tokens = measure.trim().match(/:\d+\s+(?:\((?:\d+\.\d+(?:\{pm\})?\s*){2,6}\)|\d+\.\d+(?:\{(?:(?:h|pm|t|ss|sl|sib|sia|sou|sod|v)(?: (?:h|pm|t|ss|sl|sib|sia|sou|sod|v))*)\})?|r)(?:\s+\{\s*(?:d|tu 3|sd|su)(?:\s+(?:d|tu 3|sd|su))*\s*\})?/g) ?? [];
         if (!tokens.length || tokens.join(' ').replace(/\s+/g, ' ') !== measure.trim().replace(/\s+/g, ' ')) {
             throw new Error('This tablature contains unsupported notation');
         }
@@ -522,13 +535,14 @@ export function parseTabDraft(alphaTex) {
                 ? body.slice(1, -1).trim().split(/\s+/)
                 : [body];
             const notes = raw.map(part => {
-                const note = /^(\d+)\.(\d+)(?:\{((?:h|pm|t|ss|sl|sib|sia|sou|sod)(?: (?:h|pm|t|ss|sl|sib|sia|sou|sod))*)\})?$/.exec(part);
+                const note = /^(\d+)\.(\d+)(?:\{((?:h|pm|t|ss|sl|sib|sia|sou|sod|v)(?: (?:h|pm|t|ss|sl|sib|sia|sou|sod|v))*)\})?$/.exec(part);
                 if (!note) throw new Error('Unsupported note');
                 const properties = note[3]?.split(' ') ?? [];
                 const slide = properties.find(property => TAB_SLIDES.includes(property));
                 if (raw.length !== 1 && properties.some(property => property !== 'pm')) throw new Error('Unsupported chord');
                 return { fret: Number(note[1]), string: Number(note[2]),
                     ...(properties.includes('h') ? { legato: true } : {}),
+                    ...(properties.includes('v') ? { vibrato: true } : {}),
                     ...(slide ? { slide } : {}),
                     ...(note[3]?.includes('pm') ? { palmMute: true } : {}),
                     ...(note[3]?.split(' ').includes('t') ? { tie: true } : {}) };
