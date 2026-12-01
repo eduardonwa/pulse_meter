@@ -27,6 +27,7 @@ export function guitarProPreviewMethods() {
     let api = null
     let generation = 0
     let playWhenReady = false
+    let restoreFullWhenReady = false
     return {
         guitarProOpen: false,
         guitarProLoading: false,
@@ -41,6 +42,7 @@ export function guitarProPreviewMethods() {
         dismissGuitarProPreview() {
             generation++
             playWhenReady = false
+            restoreFullWhenReady = false
             if (api) { api.stop(); api.destroy(); api = null }
             score = null
             previewScore = null
@@ -93,6 +95,13 @@ export function guitarProPreviewMethods() {
                 api.playerReady.on(() => {
                     if (request !== generation) return
                     this.guitarProReady = true
+                    if (restoreFullWhenReady) {
+                        restoreFullWhenReady = false
+                        if (!this.guitarProMeasures.trim()) {
+                            this.applyGuitarProSelection()
+                            if (!this.guitarProReady) return
+                        }
+                    }
                     if (playWhenReady) {
                         playWhenReady = false
                         this.playGuitarProPreview()
@@ -121,6 +130,19 @@ export function guitarProPreviewMethods() {
             this.guitarProTrack = Number(value)
             this.applyGuitarProSelection()
         },
+        updateGuitarProMeasures(value) {
+            this.guitarProMeasures = value
+            restoreFullWhenReady = false
+            if (value.trim()) return
+            this.guitarProInsertRests = false
+            playWhenReady = false
+            if (!api || !score) return
+            if (!this.guitarProReady) {
+                restoreFullWhenReady = true
+                return
+            }
+            this.applyGuitarProSelection()
+        },
         toggleGuitarProRests(checked) {
             this.guitarProInsertRests = checked
             playWhenReady = false
@@ -131,7 +153,10 @@ export function guitarProPreviewMethods() {
             try {
                 const measures = parseGuitarProMeasures(this.guitarProMeasures, this.guitarProMeasureCount)
                 const key = this.guitarProTrack + ':' + (measures ? measures.join(',') + ':' + this.guitarProInsertRests : 'full')
-                if (key === previewKey) return true
+                if (key === previewKey) {
+                    this.guitarProError = ''
+                    return true
+                }
                 const next = measures ? buildGuitarProSelection(alphaTab, score, this.guitarProTrack, measures, this.guitarProInsertRests, api.settings) : score
                 api.stop()
                 api.playbackRange = null
