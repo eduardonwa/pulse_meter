@@ -98,6 +98,7 @@
                                         <div><dt>Hammer-on</dt><dd>H</dd></div>
                                         <div><dt>Pull-off</dt><dd>P</dd></div>
                                         <div><dt>Palm mute</dt><dd>M</dd></div>
+                                        <div><dt>Vibrato</dt><dd>V</dd></div>
                                         <div><dt>Tie</dt><dd>L</dd></div>
                                     </dl>
                                 </section>
@@ -377,6 +378,13 @@
                             @click="toggleTabEditorPalmMute()"
                             title="Toggle palm mute on selected notes (M)">
                             <span aria-hidden="true">P.M.</span> Palm mute
+                        </button>
+                        <button type="button" class="tab-editor__palette-tool"
+                            :class="{ 'is-active': Boolean(tabDraft.beats[tabSelectedIndex]?.vibrato) }"
+                            :aria-pressed="Boolean(tabDraft.beats[tabSelectedIndex]?.vibrato).toString()"
+                            @click="toggleTabEditorVibrato()"
+                            title="Toggle vibrato on selected notes (V)">
+                            <span aria-hidden="true">~</span> Vibrato
                         </button>
                         <template x-for="stroke in [{ code: 'sd', name: 'Downstroke', symbol: '⊓' }, { code: 'su', name: 'Upstroke', symbol: 'V' }]" :key="stroke.code">
                             <button type="button" class="tab-editor__palette-tool"
