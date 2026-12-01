@@ -294,6 +294,25 @@ async function getAlphaTab() {
 
 // The exercise BPM is the base tempo for native MusicXML scores. Relative
 // tempo changes remain in the score and playbackSpeed scales them together.
+// Always derive practice tempos from the saved source, never from an
+// already scaled score. Preserve relative changes throughout the selection.
+export function scaleGuitarProTempo(score, bpm) {
+    const base = nativeFirstTempo(score, bpm)
+    const ratio = bpm / base
+    if (!Number.isFinite(ratio) || ratio <= 0 || ratio === 1) return score
+    if (Number(score.tempo) > 0) score.tempo = Math.round(score.tempo * ratio)
+    for (const bar of score.masterBars ?? []) {
+        for (const automation of bar.tempoAutomations ?? []) {
+            if (Number(automation.value) > 0) automation.value = Math.max(1, Math.round(automation.value * ratio))
+        }
+    }
+    return score
+}
+
+function guitarProScoreAtTempo(alphaTab, source, settings, bpm) {
+    return scaleGuitarProTempo(alphaTab.model.JsonConverter.jsonToScore(source, settings), bpm)
+}
+
 function nativeFirstTempo(score, fallback) {
     return Number(score?.masterBars?.[0]?.tempoAutomations?.find(a => a.ratioPosition === 0)?.value ?? score?.tempo) || fallback
 }
@@ -549,7 +568,7 @@ async function mountAlphaTab(element) {
         })
 
         if (originalGuitarPro) {
-            api.load(alphaTab.model.JsonConverter.jsonToScore(originalGuitarPro, api.settings))
+            api.load(guitarProScoreAtTempo(alphaTab, originalGuitarPro, api.settings, bpm))
         } else if (originalMusicXml) {
             // Load the complete source into alphaTab's native MusicXML importer.
             // Do not pass it through the limited Dorelog editor or alphaTex.
@@ -562,15 +581,14 @@ async function mountAlphaTab(element) {
         // The player was created with this font; avoid reloading it on first Play.
         if (isAdminPreview) editorFontStates.set(api, { url: initialFont, pending: Promise.resolve() })
         readyPromises.set(element, readyPromise)
-        renderedBpms.set(element, originalGuitarPro ? nativeFirstTempo(api.score, bpm) : originalMusicXml ? musicXmlFirstTempo(originalMusicXml, bpm) : bpm)
+        renderedBpms.set(element, originalGuitarPro ? bpm : originalMusicXml ? musicXmlFirstTempo(originalMusicXml, bpm) : bpm)
 
         await readyPromise
         if (originalGuitarPro) {
-            const base = nativeFirstTempo(api.score, bpm)
-            renderedBpms.set(element, base)
-            api.playbackSpeed = bpm / base
+            renderedBpms.set(element, bpm)
+            api.playbackSpeed = (Number(element.dataset.bpm) || bpm) / bpm
         }
-        if (isAdminPreview) editorLoadedScores.set(element, nativeSource ?? soundFontPlaybackTex(applyMetadata(editorPreviewAlphaTex(pattern, element.dataset.scoreEditable === 'true'), { bpm })))
+        if (isAdminPreview) editorLoadedScores.set(element, originalGuitarPro ? `${bpm}:${originalGuitarPro}` : nativeSource ?? soundFontPlaybackTex(applyMetadata(editorPreviewAlphaTex(pattern, element.dataset.scoreEditable === 'true'), { bpm })))
 
         return api
     })()
@@ -720,7 +738,7 @@ window.addEventListener('alphatab:preview-draft', async event => {
 
     if (activeApi && activeApi !== api) activeApi.stop()
     activeApi = api
-    const scoreKey = nativeSource ?? pattern
+    const scoreKey = guitarPro ? `${Number(bpm) || 100}:${guitarPro}` : nativeSource ?? pattern
     if (editorLoadedScores.get(element) !== scoreKey) {
         api.stop()
         if (nativeSource) {
@@ -729,7 +747,9 @@ window.addEventListener('alphatab:preview-draft', async event => {
             try {
                 if (guitarPro) {
                     const alphaTab = await getAlphaTab()
-                    await loadReplacementScore(api, alphaTab.model.JsonConverter.jsonToScore(guitarPro, api.settings))
+                    await loadReplacementScore(api, guitarProScoreAtTempo(alphaTab, guitarPro, api.settings, Number(bpm) || 100))
+                    renderedBpms.set(element, Number(bpm) || 100)
+                    api.playbackSpeed = 1
                 } else await loadReplacementMusicXml(api, musicXml)
             } catch (error) {
                 console.error('alphaTab could not load the imported score:', error)
@@ -761,7 +781,7 @@ window.addEventListener('alphatab:preview-draft', async event => {
         element.classList.remove('is-playing')
         return
     }
-    api.playbackSpeed = guitarPro ? Number(bpm) / nativeFirstTempo(api.score, Number(bpm) || 100) : musicXml ? Number(bpm) / musicXmlFirstTempo(musicXml, Number(bpm) || 100) : 1
+    api.playbackSpeed = guitarPro ? 1 : musicXml ? Number(bpm) / musicXmlFirstTempo(musicXml, Number(bpm) || 100) : 1
     if (!applyEditorPreviewOptions(element, api)) {
         setExerciseLoopMode(api, false)
         configureCountIn(api)
@@ -897,6 +917,28 @@ window.addEventListener('alphatab:set-bpm', async event => {
     // Keep closed exercises lazy. Their updated data-bpm will be
     // used the next time AlphaTab is mounted.
     if (!api) return
+
+    if (event.detail?.renderTempo && element.dataset.guitarpro) {
+        // Serialize native reloads so quick BPM changes cannot race MIDI loads.
+        const source = element.dataset.guitarpro
+        const pending = (readyPromises.get(element) ?? Promise.resolve()).catch(() => {}).then(async () => {
+            if (!element.isConnected || element.dataset.guitarpro !== source || Number(element.dataset.bpm) !== bpm) return
+            if (renderedBpms.get(element) === bpm) {
+                api.playbackSpeed = 1
+                return
+            }
+            const alphaTab = await getAlphaTab()
+            api.stop()
+            await loadReplacementScore(api, guitarProScoreAtTempo(alphaTab, source, api.settings, bpm))
+            renderedBpms.set(element, bpm)
+            api.playbackSpeed = (Number(element.dataset.bpm) || bpm) / bpm
+        })
+        readyPromises.set(element, pending)
+        try { await pending } catch (error) {
+            console.error('Could not refresh Guitar Pro tempo:', error)
+        }
+        return
+    }
 
     if (event.detail?.renderTempo && !element.dataset.musicxml && !element.dataset.guitarpro) {
         const encodedAlphaTex = element.dataset.alphaTex
