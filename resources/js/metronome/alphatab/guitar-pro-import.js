@@ -1,3 +1,4 @@
+import { parseGuitarProMeasures, buildGuitarProSelection } from './guitar-pro-selection.js'
 import { fixAlphaTabMidiInfoGetter } from './fix-midi-info-getter.js'
 import { installMidiReloadListener } from './midi-reload.js'
 
@@ -17,33 +18,12 @@ export function previewGuitarProTrack(api, score, index) {
     api.renderScore(score, [index])
 }
 
-export function guitarProRange(count, mode, from, to) {
-    if (!Number.isInteger(count) || count < 1) throw new Error('No measures found.')
-    if (mode === 'full') return { start: 1, end: count }
-    const start = Number(from), end = Number(to)
-    if (!Number.isInteger(start) || !Number.isInteger(end) || start < 1 || end > count || start > end) {
-        throw new Error('Choose a valid measure range.')
-    }
-    return { start, end }
-}
-
-export function applyGuitarProRange(api, score, track, range) {
-    const bars = score.tracks[track]?.staves[0]?.bars
-    const first = bars?.[range.start - 1]?.voices[0]?.beats[0]
-    const last = bars?.[range.end - 1]?.voices[0]?.beats.at(-1)
-    if (!first || !last) throw new Error('The selected measures have no playable beats.')
-    api.stop()
-    api.settings.display.startBar = range.start
-    api.settings.display.barCount = range.end - range.start + 1
-    api.updateSettings()
-    api.render()
-    api.highlightPlaybackRange(first, last)
-    api.applyPlaybackRangeFromHighlight()
-}
-
 export function guitarProPreviewMethods() {
     // Keep native model and API outside Alpine's reactive proxy.
     let score = null
+    let previewScore = null
+    let alphaTab = null
+    let previewKey = null
     let api = null
     let generation = 0
     return {
@@ -55,20 +35,21 @@ export function guitarProPreviewMethods() {
         guitarProTracks: [],
         guitarProTrack: 0,
         guitarProMeasureCount: 0,
-        guitarProRangeMode: 'full',
-        guitarProFrom: 1,
-        guitarProTo: 1,
-        guitarProAppliedRange: null,
+        guitarProMeasures: '',
+        guitarProInsertRests: false,
         dismissGuitarProPreview() {
             generation++
             if (api) { api.stop(); api.destroy(); api = null }
             score = null
+            previewScore = null
+            previewKey = null
             this.guitarProOpen = false
             this.guitarProLoading = false
             this.guitarProReady = false
             this.guitarProTracks = []
             this.guitarProMeasureCount = 0
-            this.guitarProAppliedRange = null
+            this.guitarProMeasures = ''
+            this.guitarProInsertRests = false
             this.guitarProError = ''
         },
         async importGuitarPro(event) {
@@ -84,7 +65,7 @@ export function guitarProPreviewMethods() {
             try {
                 validateGuitarProFile(file)
                 const url = window.location.origin + '/alphatab/alphaTab.mjs'
-                const alphaTab = await import(/* @vite-ignore */ url)
+                alphaTab = await import(/* @vite-ignore */ url)
                 const bytes = new Uint8Array(await file.arrayBuffer())
                 if (request !== generation) return
                 fixAlphaTabMidiInfoGetter(alphaTab)
@@ -94,9 +75,8 @@ export function guitarProPreviewMethods() {
                 this.guitarProTitle = score.title || file.name
                 this.guitarProTrack = 0
                 this.guitarProMeasureCount = score.masterBars.length
-                this.guitarProRangeMode = 'full'
-                this.guitarProFrom = 1
-                this.guitarProTo = this.guitarProMeasureCount
+                this.guitarProMeasures = ''
+                this.guitarProInsertRests = false
                 await this.$nextTick()
                 if (request !== generation) return
                 api = new alphaTab.AlphaTabApi(this.$refs.guitarProPreview, {
@@ -116,6 +96,8 @@ export function guitarProPreviewMethods() {
                     this.guitarProReady = false
                     this.guitarProError = error?.message || 'Unable to render Guitar Pro score.'
                 })
+                previewScore = score
+                previewKey = '0:full'
                 previewGuitarProTrack(api, score, 0)
             } catch (error) {
                 if (request === generation) {
@@ -128,31 +110,23 @@ export function guitarProPreviewMethods() {
         },
         selectGuitarProTrack(value) {
             if (!api || !score) return
-            const index = Number(value)
-            api.settings.display.startBar = 1
-            api.settings.display.barCount = -1
-            api.updateSettings()
-            api.playbackRange = null
-            this.guitarProAppliedRange = null
-            previewGuitarProTrack(api, score, index)
-            this.guitarProTrack = index
+            this.guitarProTrack = Number(value)
+            this.applyGuitarProSelection()
         },
         applyGuitarProSelection() {
-            if (!api || !score || !this.guitarProReady) return
+            if (!api || !score || !this.guitarProReady) return false
             try {
-                const range = guitarProRange(this.guitarProMeasureCount, this.guitarProRangeMode, this.guitarProFrom, this.guitarProTo)
-                if (this.guitarProRangeMode === 'full') {
-                    api.stop()
-                    api.playbackRange = null
-                    api.clearPlaybackRangeHighlight()
-                    api.settings.display.startBar = 1
-                    api.settings.display.barCount = -1
-                    api.updateSettings()
-                    api.render()
-                } else {
-                    applyGuitarProRange(api, score, this.guitarProTrack, range)
-                }
-                this.guitarProAppliedRange = range
+                const measures = parseGuitarProMeasures(this.guitarProMeasures, this.guitarProMeasureCount)
+                const key = this.guitarProTrack + ':' + (measures ? measures.join(',') + ':' + this.guitarProInsertRests : 'full')
+                if (key === previewKey) return true
+                const next = measures ? buildGuitarProSelection(alphaTab, score, this.guitarProTrack, measures, this.guitarProInsertRests, api.settings) : score
+                api.stop()
+                api.playbackRange = null
+                api.clearPlaybackRangeHighlight()
+                this.guitarProReady = false
+                previewGuitarProTrack(api, next, measures ? 0 : this.guitarProTrack)
+                previewScore = next
+                previewKey = key
                 this.guitarProError = ''
                 return true
             } catch (error) {
@@ -162,9 +136,10 @@ export function guitarProPreviewMethods() {
         },
         playGuitarProPreview() {
             if (!api || !score || !this.guitarProReady) return
-            if (!this.applyGuitarProSelection()) return
-            api.changeTrackMute(score.tracks, true)
-            api.changeTrackMute([score.tracks[this.guitarProTrack]], false)
+            if (!this.applyGuitarProSelection() || !this.guitarProReady) return
+            const track = previewScore === score ? this.guitarProTrack : 0
+            api.changeTrackMute(previewScore.tracks, true)
+            api.changeTrackMute([previewScore.tracks[track]], false)
             api.play()
         },
         stopGuitarProPreview() { api?.stop() },
