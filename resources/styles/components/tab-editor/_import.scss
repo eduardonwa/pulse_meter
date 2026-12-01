@@ -28,6 +28,10 @@
         .reasoning { font-weight: 400; }
     }
 
+    &__measure-selection::placeholder {
+        color: inherit;
+    }
+
     &__import-warnings {
         border: 1px solid hsl(var(--neutral-800) / .2);
         border-radius: $border-radius-2;
