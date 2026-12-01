@@ -5,11 +5,43 @@
         position: relative;
         margin-inline-start: auto;
 
-        > .button {
+    }
+
+    &__import-split {
+        display: inline-flex;
+        align-items: stretch;
+        border-radius: $border-radius-2;
+        background: $color-sol-800;
+
+        > .button[data-type="secondary"] {
             display: inline-flex;
             align-items: center;
-            gap: $size-2;
             padding: 0.3rem 0.5rem;
+            border: 0;
+            border-radius: 0;
+            background: $color-sol-800;
+            color: $color-sol-100;
+
+            &:hover,
+            &:focus-visible {
+                background: $color-sol-700;
+            }
+
+            &:first-child {
+                border-start-start-radius: $border-radius-2;
+                border-end-start-radius: $border-radius-2;
+            }
+
+            &:last-child {
+                border-inline-start: 1px solid hsl(var(--sol-100) / .35);
+                border-start-end-radius: $border-radius-2;
+                border-end-end-radius: $border-radius-2;
+            }
+
+            svg {
+                width: 16px;
+                height: 16px;
+            }
         }
     }
 
