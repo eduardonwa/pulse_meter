@@ -79,6 +79,7 @@ export function tablatureEditorMethods() {
         },
 
         closeNewTabEditor() {
+            this.dismissGuitarProPreview?.();
             this.stopPrototypePlayback();
             this.finishPendingTabDigit(false);
             this.$refs.tabEditorDialog?.close();
