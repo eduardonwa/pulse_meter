@@ -118,8 +118,8 @@
                     <div class="tab-editor__import-dropdown" x-data="{ importOpen: false }"
                         @click.outside="importOpen = false" @keydown.escape.stop="importOpen = false; $refs.importToggle.focus({ preventScroll: true })">
                         <div class="tab-editor__import-split" role="group" aria-label="Import score">
-                            <button class="button" data-type="secondary" type="button" title="Import Guitar Pro"
-                                @click="importOpen = false; $refs.guitarProFile.click()">Import</button>
+                            <button class="button" data-type="secondary" type="button" title="Import Guitar Pro or MusicXML" aria-label="Import Guitar Pro or MusicXML"
+                                @click="importOpen = false; $refs.anyScoreFile.click()">Import</button>
                             <button class="button" data-type="secondary" type="button"
                                 x-ref="importToggle" aria-label="Choose import format" aria-controls="tab-editor-import-options"
                                 :aria-expanded="importOpen.toString()" @click="importOpen = !importOpen; shortcutsOpen = false">
@@ -130,6 +130,10 @@
                             <button type="button" @click="importOpen = false; $refs.guitarProFile.click()">Guitar Pro</button>
                             <button type="button" @click="importOpen = false; $refs.musicXmlFile.click()">MusicXML</button>
                         </div>
+                        <input type="file" x-ref="anyScoreFile"
+                            accept=".gp,.gp3,.gp4,.gp5,.gpx,.gp7,.gp8,.xml,.musicxml"
+                            aria-label="Guitar Pro or MusicXML"
+                            @change="if (/\.(xml|musicxml)$/i.test($event.target.files?.[0]?.name || '')) { importPrototypeMusicXml($event) } else { importGuitarPro($event) }" hidden>
                         <input type="file" x-ref="guitarProFile" accept=".gp,.gp3,.gp4,.gp5,.gpx,.gp7,.gp8"
                             @change="importGuitarPro($event)" hidden>
                         <input type="file" x-ref="musicXmlFile" accept=".xml,.musicxml,application/xml,text/xml"
