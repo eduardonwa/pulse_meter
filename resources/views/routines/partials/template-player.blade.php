@@ -18,7 +18,7 @@
             </span>
         </header>
 
-        <div x-show="steps.some(step => !!step.alpha_tex)" x-cloak>
+        <div x-show="steps.some(step => hasAlphaTabPattern(step))" x-cloak>
             <x-metronome.count-in-toggle />
         </div>
 

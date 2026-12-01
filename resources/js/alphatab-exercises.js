@@ -1,7 +1,7 @@
 import { isAlphaTabCountInEnabled } from './metronome/alphatab/count-in-preference.js'
 import { editorPreviewAlphaTex } from './metronome/alphatab/tab-editor.js'
 import { guitarFontForInstrument, scoreGuitarInstrument, soundFontPlaybackTex } from './metronome/alphatab/soundfont-instruments.js'
-import { installMidiReloadListener, loadReplacementMusicXml } from './metronome/alphatab/midi-reload.js'
+import { installMidiReloadListener, loadReplacementMusicXml, loadReplacementScore } from './metronome/alphatab/midi-reload.js'
 import { fixAlphaTabMidiInfoGetter } from './metronome/alphatab/fix-midi-info-getter.js'
 import { routeJazzPalmMuteMidi } from './metronome/alphatab/jazz-palm-mute-midi.js'
 let alphaTabModule = null
@@ -294,6 +294,10 @@ async function getAlphaTab() {
 
 // The exercise BPM is the base tempo for native MusicXML scores. Relative
 // tempo changes remain in the score and playbackSpeed scales them together.
+function nativeFirstTempo(score, fallback) {
+    return Number(score?.masterBars?.[0]?.tempoAutomations?.find(a => a.ratioPosition === 0)?.value ?? score?.tempo) || fallback
+}
+
 function musicXmlFirstTempo(xml, fallback) {
     const match = xml?.match(/<sound\b[^>]*\btempo\s*=\s*["'](\d+(?:\.\d+)?)["']/i)
     const tempo = Number(match?.[1])
@@ -403,29 +407,31 @@ async function mountAlphaTab(element) {
     const mountPromise = (async () => {
         const encodedAlphaTex = element.dataset.alphaTex
         const originalMusicXml = element.dataset.musicxml
+        const originalGuitarPro = element.dataset.guitarpro
+        const nativeSource = originalGuitarPro || originalMusicXml
         const bpm = Number(element.dataset.bpm ?? 100)
         const isAdminPreview = element.dataset.adminPreview === 'true'
 
-        if (!encodedAlphaTex && !originalMusicXml) return null
+        if (!encodedAlphaTex && !nativeSource) return null
 
         const alphaTab = await getAlphaTab()
         const pattern = encodedAlphaTex ? decodeBase64(encodedAlphaTex) : null
-        element.dataset.jazzPalmMuteEnabled = !originalMusicXml && scoreGuitarInstrument(pattern) === 31 ? 'true' : 'false'
-        const initialFont = !originalMusicXml ? guitarFontForInstrument(scoreGuitarInstrument(pattern)) : '/soundfont/sonivox.sf2'
+        element.dataset.jazzPalmMuteEnabled = !nativeSource && scoreGuitarInstrument(pattern) === 31 ? 'true' : 'false'
+        const initialFont = !nativeSource ? guitarFontForInstrument(scoreGuitarInstrument(pattern)) : '/soundfont/sonivox.sf2'
 
         const api = new alphaTab.AlphaTabApi(element, {
             core: {
                 fontDirectory: '/font/',
                 includeNoteBounds: isAdminPreview,
-                ...(isAdminPreview && !originalMusicXml ? { enableLazyLoading: false } : {}),
+                ...(isAdminPreview && !nativeSource ? { enableLazyLoading: false } : {}),
             },
 
             display: {
                 staveProfile: 'Tab',
-                ...(isAdminPreview && !originalMusicXml ? { stretchForce: 1.5 } : {}),
+                ...(isAdminPreview && !nativeSource ? { stretchForce: 1.5 } : {}),
                 // Keep playback-only MusicXML scores within the editor viewport.
                 // Other Practice scores retain alphaTab's default page padding.
-                ...(isAdminPreview && originalMusicXml ? { padding: [16, 18] } : {}),
+                ...(isAdminPreview && nativeSource ? { padding: [16, 18] } : {}),
             },
 
             player: {
@@ -542,7 +548,9 @@ async function mountAlphaTab(element) {
             })
         })
 
-        if (originalMusicXml) {
+        if (originalGuitarPro) {
+            api.load(alphaTab.model.JsonConverter.jsonToScore(originalGuitarPro, api.settings))
+        } else if (originalMusicXml) {
             // Load the complete source into alphaTab's native MusicXML importer.
             // Do not pass it through the limited Dorelog editor or alphaTex.
             api.load(new TextEncoder().encode(originalMusicXml))
@@ -554,10 +562,15 @@ async function mountAlphaTab(element) {
         // The player was created with this font; avoid reloading it on first Play.
         if (isAdminPreview) editorFontStates.set(api, { url: initialFont, pending: Promise.resolve() })
         readyPromises.set(element, readyPromise)
-        renderedBpms.set(element, originalMusicXml ? musicXmlFirstTempo(originalMusicXml, bpm) : bpm)
+        renderedBpms.set(element, originalGuitarPro ? nativeFirstTempo(api.score, bpm) : originalMusicXml ? musicXmlFirstTempo(originalMusicXml, bpm) : bpm)
 
         await readyPromise
-        if (isAdminPreview) editorLoadedScores.set(element, originalMusicXml ?? soundFontPlaybackTex(applyMetadata(editorPreviewAlphaTex(pattern, element.dataset.scoreEditable === 'true'), { bpm })))
+        if (originalGuitarPro) {
+            const base = nativeFirstTempo(api.score, bpm)
+            renderedBpms.set(element, base)
+            api.playbackSpeed = bpm / base
+        }
+        if (isAdminPreview) editorLoadedScores.set(element, nativeSource ?? soundFontPlaybackTex(applyMetadata(editorPreviewAlphaTex(pattern, element.dataset.scoreEditable === 'true'), { bpm })))
 
         return api
     })()
@@ -598,7 +611,14 @@ window.addEventListener('alphatab:update', async event => {
         instrument: Number(event.detail?.instrument ?? (/\\instrument\s+(\d+)/.exec(alphaTex)?.[1] ?? 25)),
     }
 
-    if (!element || !alphaTex) return
+    if (!element) return
+    if (event.detail?.guitarPro || event.detail?.musicXml) {
+        window.dispatchEvent(new CustomEvent('alphatab:preview-draft', { detail: { ...event.detail, renderOnly: true } }))
+        return
+    }
+    if (!alphaTex) return
+    delete element.dataset.guitarpro
+    delete element.dataset.musicxml
 
     const renderedAlphaTex = applyMetadata(editorPreviewAlphaTex(alphaTex, element.dataset.scoreEditable === 'true'), metadata)
 
@@ -642,7 +662,7 @@ function selectEditorFont(api, url) {
 }
 
 window.addEventListener('alphatab:preview-draft', async event => {
-    const { element, alphaTex, musicXml, bpm, play, instrument, transportOptions, renderOnly } = event.detail ?? {}
+    const { element, alphaTex, musicXml, guitarPro, bpm, play, instrument, transportOptions, renderOnly } = event.detail ?? {}
     if (!element) return
 
     if (!play && !renderOnly) {
@@ -658,19 +678,25 @@ window.addEventListener('alphatab:preview-draft', async event => {
         metronome: Boolean(transportOptions.metronome),
     })
 
-    if (!alphaTex && !musicXml) return
+    if (!alphaTex && !musicXml && !guitarPro) return
+    const nativeSource = guitarPro || musicXml
 
     const request = ++playbackGeneration
     playbackRequests.set(element, request)
     const selectedInstrument = Number(instrument ?? scoreGuitarInstrument(alphaTex))
-    element.dataset.jazzPalmMuteEnabled = !musicXml && selectedInstrument === 31 ? 'true' : 'false'
-    const desiredFont = musicXml ? '/soundfont/sonivox.sf2' : guitarFontForInstrument(selectedInstrument)
+    element.dataset.jazzPalmMuteEnabled = !nativeSource && selectedInstrument === 31 ? 'true' : 'false'
+    const desiredFont = nativeSource ? '/soundfont/sonivox.sf2' : guitarFontForInstrument(selectedInstrument)
     const pattern = alphaTex
         ? soundFontPlaybackTex(applyMetadata(editorPreviewAlphaTex(alphaTex, element.dataset.scoreEditable === 'true'), {
             bpm: Number(bpm) || 100, instrument: selectedInstrument,
         }))
         : null
-    if (musicXml) {
+    delete element.dataset.guitarpro
+    if (guitarPro) {
+        element.dataset.guitarpro = guitarPro
+        delete element.dataset.musicxml
+        delete element.dataset.alphaTex
+    } else if (musicXml) {
         element.dataset.musicxml = musicXml
         delete element.dataset.alphaTex
     } else {
@@ -694,14 +720,17 @@ window.addEventListener('alphatab:preview-draft', async event => {
 
     if (activeApi && activeApi !== api) activeApi.stop()
     activeApi = api
-    const scoreKey = musicXml ?? pattern
+    const scoreKey = nativeSource ?? pattern
     if (editorLoadedScores.get(element) !== scoreKey) {
         api.stop()
-        if (musicXml) {
+        if (nativeSource) {
             // Native file loading is asynchronous. Never play the previous
             // score while alphaTab is still importing the new MusicXML.
             try {
-                await loadReplacementMusicXml(api, musicXml)
+                if (guitarPro) {
+                    const alphaTab = await getAlphaTab()
+                    await loadReplacementScore(api, alphaTab.model.JsonConverter.jsonToScore(guitarPro, api.settings))
+                } else await loadReplacementMusicXml(api, musicXml)
             } catch (error) {
                 console.error('alphaTab could not load the imported score:', error)
                 window.dispatchEvent(new CustomEvent('alphatab:load-error', {
@@ -732,7 +761,7 @@ window.addEventListener('alphatab:preview-draft', async event => {
         element.classList.remove('is-playing')
         return
     }
-    api.playbackSpeed = musicXml ? Number(bpm) / musicXmlFirstTempo(musicXml, Number(bpm) || 100) : 1
+    api.playbackSpeed = guitarPro ? Number(bpm) / nativeFirstTempo(api.score, Number(bpm) || 100) : musicXml ? Number(bpm) / musicXmlFirstTempo(musicXml, Number(bpm) || 100) : 1
     if (!applyEditorPreviewOptions(element, api)) {
         setExerciseLoopMode(api, false)
         configureCountIn(api)
@@ -869,7 +898,7 @@ window.addEventListener('alphatab:set-bpm', async event => {
     // used the next time AlphaTab is mounted.
     if (!api) return
 
-    if (event.detail?.renderTempo && !element.dataset.musicxml) {
+    if (event.detail?.renderTempo && !element.dataset.musicxml && !element.dataset.guitarpro) {
         const encodedAlphaTex = element.dataset.alphaTex
         if (!encodedAlphaTex) return
 

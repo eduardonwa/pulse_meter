@@ -149,7 +149,7 @@
                 <div class="tab-editor__import-panel" x-show="guitarProOpen" x-cloak role="region" aria-label="Guitar Pro preview">
                     <div class="tab-editor__import-result">
                         <strong class="tab-editor__guitar-pro-title" x-text="guitarProTitle || 'Guitar Pro'"></strong>
-                        <p>Preview the entire track or selected measures. Saving the selection as an exercise is not available yet.</p>
+                        <p>Preview the entire track or selected measures, then import for playback.</p>
                         <p x-show="guitarProLoading" role="status">Loading Guitar Pro file…</p>
                         <p x-show="guitarProError" x-text="guitarProError" role="alert"></p>
                         <label class="tab-editor__field" x-show="guitarProTracks.length">
@@ -176,6 +176,7 @@
                     <div x-ref="guitarProPreview" wire:ignore></div>
                     <div class="tab-editor__import-actions">
                         <button class="button" data-type="primary" type="button" :disabled="!guitarProReady" @click="playGuitarProPreview()">Play selection</button>
+                        <button class="button" data-type="primary" type="button" :disabled="!guitarProReady" @click="importGuitarProForPlayback()">Import for playback</button>
                         <button class="button" data-type="outline" type="button" @click="stopGuitarProPreview()">Stop</button>
                         <button class="button" data-type="outline" type="button" @click="dismissGuitarProPreview()">Close preview</button>
                     </div>
@@ -236,7 +237,7 @@
             </section>
 
             {{-- main editing area --}}
-            <section class="tab-editor__workspace" :class="{ 'is-imported-score': Boolean(tabFullMusicXml) }" aria-label="Tablature workspace"
+            <section class="tab-editor__workspace" :class="{ 'is-imported-score': Boolean(tabFullMusicXml || tabFullGuitarPro) }" aria-label="Tablature workspace"
                 x-init="$watch('tabDraft', () => $nextTick(() => renderTabScorePreview())); $watch('stepForm.bpm', () => $nextTick(() => renderTabScorePreview())); $watch('stepForm.time_signature_numerator', () => $nextTick(() => renderTabScorePreview())); $watch('stepForm.time_signature_denominator', () => $nextTick(() => renderTabScorePreview())); $watch('tabSelectedIndex', () => $nextTick(() => syncTabEditorScoreCaret())); $watch('tabSelectedIndices', () => $nextTick(() => syncTabEditorScoreCaret())); $watch('tabDraft.string', () => $nextTick(() => syncTabEditorScoreCaret())); $watch('tabInsertAtBar', () => $nextTick(() => syncTabEditorScoreCaret()))"
                 @keydown="handleTabEditorKey($event)"
             >
@@ -246,11 +247,11 @@
                             <span>BPM</span>
                             <input type="number" min="30" max="400" :value="tabEditorCurrentBpm()"
                                 @change="changeTabEditorBpm($event.target.value); $event.target.value = tabEditorCurrentBpm()"
-                                :title="tabFullMusicXml ? 'Initial playback tempo' : 'Tempo from selected measure'">
+                                :title="(tabFullMusicXml || tabFullGuitarPro) ? 'Initial playback tempo' : 'Tempo from selected measure'">
                         </label>
 
                         <button type="button" class="button" data-type="outline"
-                            x-show="!tabFullMusicXml && tabEditorHasTempoChange()" x-cloak
+                            x-show="!tabFullMusicXml && !tabFullGuitarPro && tabEditorHasTempoChange()" x-cloak
                             @click="removeTabEditorTempoChange()" title="Remove tempo change and inherit previous tempo"
                             aria-label="Remove tempo change">
                             <x-lucide-x width="16" height="16" aria-hidden="true" />
@@ -274,13 +275,13 @@
                             </div>
                         </div>
                         <button type="button" class="button" data-type="outline"
-                            x-show="!tabFullMusicXml && tabEditorHasSignatureChange()" x-cloak
+                            x-show="!tabFullMusicXml && !tabFullGuitarPro && tabEditorHasSignatureChange()" x-cloak
                             @click="removeTabEditorSignatureChange()" title="Remove time signature change"
                             aria-label="Remove time signature change">
                             <x-lucide-x width="16" height="16" aria-hidden="true" />
                         </button>
                     </div>
-                    <div class="tab-editor__edit-actions" x-show="!tabFullMusicXml" x-cloak role="group" aria-label="Editing tools">
+                    <div class="tab-editor__edit-actions" x-show="!tabFullMusicXml && !tabFullGuitarPro" x-cloak role="group" aria-label="Editing tools">
                     <div class="tab-editor__edit-group" role="group" aria-label="History">
                         <button type="button" class="tab-editor__edit-tool" aria-label="Undo" title="Undo (Ctrl/Cmd + Z)"
                             :disabled="prototypePlaying || prototypePlaybackLoading || !tabUndoHistory.length" @click="undoTabEditorChange(); $nextTick(() => $refs.tabEditorScoreKeyboard?.focus({ preventScroll: true }))">
@@ -318,7 +319,7 @@
                     </div>
                 </div>
 
-                <aside class="tab-editor__rhythm" x-show="!tabFullMusicXml" aria-label="Tablature tools"
+                <aside class="tab-editor__rhythm" x-show="!tabFullMusicXml && !tabFullGuitarPro" aria-label="Tablature tools"
                     x-data="{
                         paletteObserver: null,
                         updatePaletteHeight: null,
@@ -495,20 +496,20 @@
                     </details>
                 </aside>
 
-                <div class="tab-editor__score-preview" x-show="!tabFullMusicXml" x-cloak
+                <div class="tab-editor__score-preview" x-show="!tabFullMusicXml && !tabFullGuitarPro" x-cloak
                     x-ref="tabEditorScoreKeyboard" tabindex="0" role="group" aria-label="Score keyboard editor">
                     <p class="tab-editor__score-preview-error" role="status" x-show="tabScorePreviewError" x-text="tabScorePreviewError"></p>
                 </div>
                 {{-- The playback renderer also supplies the score view; one AlphaTab instance. --}}
                 <div class="tab-editor__playback-host is-full-score"
                     
-                    x-ref="tabEditorPreview" data-alphatab data-admin-preview="true"  :data-score-editable="(!tabFullMusicXml).toString()"></div>
+                    x-ref="tabEditorPreview" data-alphatab data-admin-preview="true"  :data-score-editable="(!tabFullMusicXml && !tabFullGuitarPro).toString()"></div>
             </section>
 
             {{-- Keep the validation log and playback footer docked together. --}}
             <div class="tab-editor__bottom-dock">
                 {{-- Bottom-docked validation log. Uses the existing measure calculation. --}}
-                <section class="tab-editor__log" x-show="!tabFullMusicXml" x-cloak aria-label="Measure validation log" x-data="{ logOpen: false }">
+                <section class="tab-editor__log" x-show="!tabFullMusicXml && !tabFullGuitarPro" x-cloak aria-label="Measure validation log" x-data="{ logOpen: false }">
                     <div id="tab-editor-log-panel" class="tab-editor__log-panel" x-show="logOpen" x-cloak role="region" aria-label="Measure validation messages">
                         <div class="tab-editor__log-summary" x-text="tabEditorMeasureStatus()"></div>
                 
@@ -569,7 +570,7 @@
                             <span class="tab-editor__progress-stop"></span>
                         </div>
                         <input class="tab-editor__progress-input" type="range" min="0" max="100" step="0.1"
-                            :value="prototypeProgress" :disabled="(!tabDraft.beats.length && !tabFullMusicXml) || prototypePlaybackLoading"
+                            :value="prototypeProgress" :disabled="(!tabDraft.beats.length && !tabFullMusicXml && !tabFullGuitarPro) || prototypePlaybackLoading"
                             @input="previewPrototypeSeek($event.target.value)"
                             @change="seekPrototypePlayback($event.target.value)"
                             aria-label="Playback position" :aria-valuetext="`${Math.round(prototypeProgress)}% of tablature`">

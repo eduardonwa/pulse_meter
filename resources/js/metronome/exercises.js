@@ -12,6 +12,7 @@ export function exercises() {
         tabRedoHistory: [],
         tabDraft: createTabDraft(),
         tabFullMusicXml: null,
+        tabFullGuitarPro: null,
         tabSelectedIndex: 0,
         tabInsertAtBar: false,
         tabSelectedIndices: [],
@@ -168,7 +169,8 @@ export function exercises() {
         hasAlphaTabPattern(step) {
             return (
                 (typeof step?.alpha_tex === "string" && step.alpha_tex.trim() !== "") ||
-                (typeof step?.musicxml_source === "string" && step.musicxml_source.trim() !== "")
+                (typeof step?.musicxml_source === "string" && step.musicxml_source.trim() !== "") ||
+                (typeof step?.guitarpro_source === "string" && step.guitarpro_source.trim() !== "")
             );
         },
 

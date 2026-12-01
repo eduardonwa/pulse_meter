@@ -172,6 +172,48 @@ export function guitarProPreviewMethods() {
                 return false
             }
         },
+        importGuitarProForPlayback() {
+            if (!this.guitarProReady || !score || !api) return
+            try {
+                const measures = parseGuitarProMeasures(this.guitarProMeasures, this.guitarProMeasureCount)
+                // Full tracks retain the original repeat map; explicit selections
+                // already have a single track and a linear measure sequence.
+                const converter = alphaTab.model.JsonConverter
+                const native = measures
+                    ? buildGuitarProSelection(alphaTab, score, this.guitarProTrack, measures, this.guitarProInsertRests, api.settings)
+                    : score
+                const data = JSON.parse(converter.scoreToJson(native))
+                if (!measures) {
+                    const tracksKey = Object.keys(data).find(k => k.toLowerCase() === 'tracks')
+                    data[tracksKey] = [data[tracksKey][this.guitarProTrack]]
+                }
+                const source = JSON.stringify(data)
+                if (source.length > 2_000_000) throw new Error('Selection is too large to save. Choose fewer measures.')
+                const restored = converter.jsonToScore(source, api.settings)
+                const first = restored.masterBars[0]
+                const bpm = first?.tempoAutomations?.find(a => a.ratioPosition === 0)?.value ?? restored.tempo
+                const title = this.guitarProTitle
+                this.stopPrototypePlayback()
+                this.dismissGuitarProPreview()
+                this.tabFullMusicXml = null
+                this.tabFullGuitarPro = source
+                this.tabDraft = { ...this.tabDraft, beats: [], breaks: [] }
+                this.tabUndoHistory = []
+                this.tabRedoHistory = []
+                this.tabSelectedIndices = []
+                this.tabSelectedIndex = 0
+                this.tabInsertAtBar = false
+                this.stepForm.name = title.slice(0, 255)
+                this.stepForm.bpm = Math.max(30, Math.min(400, Math.round(Number(bpm) || 100)))
+                if (first?.timeSignatureNumerator >= 1 && first.timeSignatureNumerator <= 16) this.stepForm.time_signature_numerator = first.timeSignatureNumerator
+                if ([2, 4, 8, 16].includes(first?.timeSignatureDenominator)) this.stepForm.time_signature_denominator = first.timeSignatureDenominator
+                this.prototypeMessageType = 'success'
+                this.prototypeMessage = 'Guitar Pro score imported for playback only. Save to keep it in your routine.'
+                this.renderPrototypeFullScore()
+            } catch (error) {
+                this.guitarProError = error?.message || 'Unable to prepare Guitar Pro selection.'
+            }
+        },
         playGuitarProPreview() {
             if (!api || !score || !this.guitarProReady) return
             if (!this.applyGuitarProSelection()) return

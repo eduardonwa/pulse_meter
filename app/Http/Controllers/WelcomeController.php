@@ -204,6 +204,7 @@ class WelcomeController extends Controller
                         'duration_seconds' => $step->duration_seconds,
                         'alpha_tex' => $step->alpha_tex,
                         'musicxml_source' => $step->musicxml_source,
+                        'guitarpro_source' => $step->guitarpro_source,
                         'tab_source' => $step->tab_source,
                         'position' => $step->position,
                         'origin' => $step->origin,

@@ -20,13 +20,17 @@ export function installMidiReloadListener(api) {
 }
 
 export function loadReplacementMusicXml(api, musicXml) {
+    return loadReplacementScore(api, new TextEncoder().encode(musicXml))
+}
+
+export function loadReplacementScore(api, source) {
     return new Promise((resolve, reject) => {
         // A stale waiter must not be resolved by a later score's MIDI.
         const previous = pendingMidiLoads.get(api)
         if (previous) previous.reject(new Error('MusicXML load superseded'))
         pendingMidiLoads.set(api, { resolve, reject })
         try {
-            if (!api.load(new TextEncoder().encode(musicXml))) {
+            if (!api.load(source)) {
                 throw new Error('alphaTab did not accept this MusicXML file')
             }
         } catch (error) {

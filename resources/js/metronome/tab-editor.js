@@ -13,7 +13,7 @@ export function tabEditor() {
     syncTabEditorScoreCaret() {
         const element = this.$refs?.tabEditorPreview
         if (!element || typeof window === 'undefined') return
-        if (this.tabFullMusicXml ||
+        if (this.tabFullMusicXml || this.tabFullGuitarPro ||
             !this.tabDraft.beats.length) {
             window.dispatchEvent(new CustomEvent('alphatab:editor-caret', {
                 detail: { element, selection: null },
@@ -57,7 +57,7 @@ export function tabEditor() {
         this.syncTabEditorScoreCaret()
     },
     renderTabScorePreview() {
-        if (this.tabFullMusicXml) return
+        if (this.tabFullMusicXml || this.tabFullGuitarPro) return
         const element = this.$refs.tabEditorPreview
         if (!element) return
         this.tabScorePreviewError = ''
@@ -166,13 +166,13 @@ export function tabEditor() {
         this.prototypeProgress = this.prototypeCurrentMs / duration * 100
     },
     previewPrototypeSeek(value) {
-        if ((!this.tabDraft.beats.length && !this.tabFullMusicXml) || this.prototypePlaybackLoading) return
+        if ((!this.tabDraft.beats.length && !this.tabFullMusicXml && !this.tabFullGuitarPro) || this.prototypePlaybackLoading) return
         const percent = Math.max(0, Math.min(100, Number(value) || 0))
         this.prototypeProgress = percent
         this.prototypeCurrentMs = percent / 100 * this.prototypeDurationMs
     },
     seekPrototypePlayback(value) {
-        if ((!this.tabDraft.beats.length && !this.tabFullMusicXml) || this.prototypePlaybackLoading) return
+        if ((!this.tabDraft.beats.length && !this.tabFullMusicXml && !this.tabFullGuitarPro) || this.prototypePlaybackLoading) return
         this.previewPrototypeSeek(value)
         window.dispatchEvent(new CustomEvent('alphatab:seek', {
             detail: { element: this.$refs.tabEditorPreview, percent: this.prototypeProgress },
@@ -209,14 +209,14 @@ export function tabEditor() {
         if (!element) return
         let alphaTex
         try {
-            alphaTex = this.tabFullMusicXml ? null : serializeTabDraft(this.tabDraft, this.stepForm.time_signature_numerator,
+            alphaTex = (this.tabFullMusicXml || this.tabFullGuitarPro) ? null : serializeTabDraft(this.tabDraft, this.stepForm.time_signature_numerator,
                 Number(this.stepForm.bpm), this.stepForm.time_signature_denominator)
         } catch (error) {
             this.prototypeMessageType = 'error'
             this.prototypeMessage = error?.message || 'Unable to play this tablature.'
             return
         }
-        const source = this.tabFullMusicXml ?? alphaTex
+        const source = this.tabFullGuitarPro ?? this.tabFullMusicXml ?? alphaTex
         if (source === this.prototypePlaybackScore) {
             window.dispatchEvent(new CustomEvent('alphatab:play-pause', { detail: { element } }))
             return
@@ -227,7 +227,7 @@ export function tabEditor() {
         this.prototypeCurrentMs = 0
         this.prototypePlaybackScore = source
         window.dispatchEvent(new CustomEvent('alphatab:preview-draft', {
-            detail: { element, alphaTex, musicXml: this.tabFullMusicXml, bpm: Number(this.stepForm.bpm),
+            detail: { element, alphaTex, musicXml: this.tabFullMusicXml, guitarPro: this.tabFullGuitarPro, bpm: Number(this.stepForm.bpm),
                 instrument: this.tabDraft.instrument, seekPercent,
                 transportOptions: this.prototypeTransportOptions(), play: true },
         }))
@@ -294,10 +294,10 @@ export function tabEditor() {
     },
     renderPrototypeFullScore() {
         const element = this.$refs.tabEditorPreview
-        if (!element || !this.tabFullMusicXml) return
+        if (!element || (!this.tabFullMusicXml && !this.tabFullGuitarPro)) return
         this.$nextTick(() => {
             window.dispatchEvent(new CustomEvent('alphatab:preview-draft', {
-                detail: { element, musicXml: this.tabFullMusicXml, bpm: Number(this.stepForm.bpm),
+                detail: { element, musicXml: this.tabFullMusicXml, guitarPro: this.tabFullGuitarPro, bpm: Number(this.stepForm.bpm),
                     transportOptions: this.prototypeTransportOptions(), renderOnly: true },
             }))
         })
@@ -306,6 +306,7 @@ export function tabEditor() {
         if (!this.prototypeMusicXmlFullSource) return
         this.stopPrototypePlayback()
         this.recordTabEditorUndo()
+        this.tabFullGuitarPro = null
         this.tabFullMusicXml = this.prototypeMusicXmlFullSource
         this.tabDraft = { ...this.tabDraft, beats: [], breaks: [] }
         if (this.prototypeMusicXmlInitialBpm) this.stepForm.bpm = this.prototypeMusicXmlInitialBpm
@@ -330,6 +331,7 @@ export function tabEditor() {
         this.stopPrototypePlayback()
         this.recordTabEditorUndo()
         this.tabDraft = JSON.parse(JSON.stringify(section.draft))
+        this.tabFullGuitarPro = null
         this.tabFullMusicXml = null
         this.prototypeMusicXmlFullSource = null
         this.stepForm.name = imported.title.slice(0, 255)

@@ -83,6 +83,7 @@
                         :data-exercise-index="index"
                         :data-alpha-tex="step.alpha_tex ? btoa(step.alpha_tex) : null"
                         :data-musicxml="step.musicxml_source || null"
+                        :data-guitarpro="step.guitarpro_source || null"
                         :data-bpm="step.bpm"
                     ></div>
 

@@ -58,6 +58,7 @@ class SharedRoutineController extends Controller
             'time_signature_numerator' => $s->time_signature_numerator,
             'time_signature_denominator' => $s->time_signature_denominator,
             'alpha_tex' => $s->alpha_tex, 'musicxml_source' => $s->musicxml_source,
+                'guitarpro_source' => $s->guitarpro_source,
             'position' => $s->position,
             'origin' => $s->origin,
         ])->all();
@@ -99,7 +100,8 @@ class SharedRoutineController extends Controller
                 'time_signature_denominator' => $s->time_signature_denominator,
                 'alpha_tex' => $s->alpha_tex,
                 'musicxml_source' => $s->musicxml_source,
-                'tab_source' => filled($s->alpha_tex) || filled($s->musicxml_source) ? 'template' : null,
+                'guitarpro_source' => $s->guitarpro_source,
+                'tab_source' => filled($s->alpha_tex) || filled($s->musicxml_source) || filled($s->guitarpro_source) ? 'template' : null,
                 'position' => $i, 'origin' => 'custom',
             ])->all());
             return $copy;

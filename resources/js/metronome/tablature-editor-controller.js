@@ -20,6 +20,7 @@ export function tablatureEditorMethods() {
             this.tabUndoHistory = [];
             this.tabRedoHistory = [];
             this.tabFullMusicXml = null;
+            this.tabFullGuitarPro = null;
             this.tabSelectedIndex = 0;
             this.tabInsertAtBar = false;
             this.tabSelectedIndices = [];
@@ -35,7 +36,7 @@ export function tablatureEditorMethods() {
         openSavedTabEditor(index, viewerDialog = null) {
             if (!this.canCreateTablatures) return;
             const step = this.steps[index];
-            if (!step || step.tab_source !== "user" || !step.alpha_tex || step.musicxml_source) return;
+            if (!step || step.tab_source !== "user" || !step.alpha_tex || step.musicxml_source || step.guitarpro_source) return;
             let parsed;
             try {
                 parsed = parseTabDraft(step.alpha_tex);
@@ -48,6 +49,7 @@ export function tablatureEditorMethods() {
             this.tabUndoHistory = [];
             this.tabRedoHistory = [];
             this.tabFullMusicXml = null;
+            this.tabFullGuitarPro = null;
             this.tabSelectedIndex = parsed.draft.beats.length;
             this.tabInsertAtBar = false;
             this.tabSelectedIndices = [];
@@ -88,6 +90,7 @@ export function tablatureEditorMethods() {
             this.tabRedoHistory = [];
             this.tabEditorEditingIndex = null;
             this.tabFullMusicXml = null;
+            this.tabFullGuitarPro = null;
         },
 
         appendTabEditorMeasure(recordUndo = true) {
@@ -158,7 +161,7 @@ export function tablatureEditorMethods() {
             this.finishPendingTabDigit(false);
             this.recordTabEditorUndo();
             const index = this.tabEditorActiveMeasureIndex();
-            if (index <= 0 || this.tabFullMusicXml) {
+            if (index <= 0 || this.tabFullMusicXml || this.tabFullGuitarPro) {
                 this.stepForm.time_signature_numerator = signature.numerator;
                 this.stepForm.time_signature_denominator = signature.denominator;
             } else this.tabDraft = setTabMeasureSignature(this.tabDraft, index, signature);
@@ -229,7 +232,7 @@ export function tablatureEditorMethods() {
         },
 
         prepareTabEditorScoreInsertion(before = false) {
-            if (this.tabFullMusicXml) return;
+            if (this.tabFullMusicXml || this.tabFullGuitarPro) return;
             this.finishPendingTabDigit(false);
             // An insertion cursor is not a note. Keep the current rhythm and
             // let addTabEditorNote/addTabEditorRest reuse the existing model.
@@ -724,6 +727,7 @@ export function tablatureEditorMethods() {
             // Keep native text-field undo, but allow score undo even when a
             // toolbar button has keyboard focus.
             if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
+            if (this.tabFullGuitarPro) return;
             if (event.ctrlKey || event.metaKey) {
                 const key = event.key.toLowerCase();
                 if (!this.tabFullMusicXml &&
@@ -849,7 +853,7 @@ export function tablatureEditorMethods() {
             if (this.tabEditorSaving || (this.tabEditorEditingIndex === null && this.steps.length >= this.maxSteps)) return;
             let alphaTex;
             try {
-                alphaTex = this.tabFullMusicXml ? null : serializeTabDraft(
+                alphaTex = (this.tabFullMusicXml || this.tabFullGuitarPro) ? null : serializeTabDraft(
                     this.tabDraft,
                     this.stepForm.time_signature_numerator,
                     this.stepForm.bpm,
@@ -861,7 +865,7 @@ export function tablatureEditorMethods() {
             }
             this.tabEditorSaving = true;
             try {
-                const payload = { ...this.getStepFormPayload(), alpha_tex: alphaTex, musicxml_source: this.tabFullMusicXml };
+                const payload = { ...this.getStepFormPayload(), alpha_tex: alphaTex, musicxml_source: this.tabFullMusicXml, guitarpro_source: this.tabFullGuitarPro ?? null };
                 if (this.tabEditorEditingIndex !== null) {
                     const index = this.tabEditorEditingIndex;
                     const existing = this.steps[index];
@@ -886,6 +890,8 @@ export function tablatureEditorMethods() {
                             detail: {
                                 element,
                                 alphaTex: updated.alpha_tex,
+                                musicXml: updated.musicxml_source,
+                                guitarPro: updated.guitarpro_source,
                                 bpm: Number(updated.bpm),
                                 instrument: this.tabDraft.instrument,
                             },

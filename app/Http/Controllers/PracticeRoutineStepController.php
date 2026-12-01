@@ -75,21 +75,22 @@ class PracticeRoutineStepController extends Controller
 
             'alpha_tex' => ['sometimes', 'nullable', 'string', 'max:65535'],
             'musicxml_source' => ['sometimes', 'nullable', 'string', 'max:2000000'],
+            'guitarpro_source' => ['sometimes', 'nullable', 'string', 'json', 'max:2000000'],
         ]);
 
         // Only Pro (including active Trial) may author tablatures.
         abort_if(
-            (filled($validated['alpha_tex'] ?? null) || filled($validated['musicxml_source'] ?? null))
+            (filled($validated['alpha_tex'] ?? null) || filled($validated['musicxml_source'] ?? null) || filled($validated['guitarpro_source'] ?? null))
                 && ! $request->user()->hasProAccess(),
             403,
         );
         abort_if(
-            filled($validated['alpha_tex'] ?? null) && filled($validated['musicxml_source'] ?? null),
+            count(array_filter([$validated['alpha_tex'] ?? null, $validated['musicxml_source'] ?? null, $validated['guitarpro_source'] ?? null], fn ($source) => filled($source))) > 1,
             422,
-            'Import either editable alphaTex or original MusicXML, not both.',
+            'One score source per exercise.',
         );
 
-        if (filled($validated['alpha_tex'] ?? null) || filled($validated['musicxml_source'] ?? null)) {
+        if (filled($validated['alpha_tex'] ?? null) || filled($validated['musicxml_source'] ?? null) || filled($validated['guitarpro_source'] ?? null)) {
             $validated['tab_source'] = 'user';
         }
 
@@ -166,22 +167,24 @@ class PracticeRoutineStepController extends Controller
 
             'alpha_tex' => ['sometimes', 'nullable', 'string', 'max:65535'],
             'musicxml_source' => ['sometimes', 'nullable', 'string', 'max:2000000'],
+            'guitarpro_source' => ['sometimes', 'nullable', 'string', 'json', 'max:2000000'],
         ]);
 
         // Editing or clearing tablature notation requires authoring access.
         abort_if(
-            (array_key_exists('alpha_tex', $validated) || array_key_exists('musicxml_source', $validated))
+            (array_key_exists('alpha_tex', $validated) || array_key_exists('musicxml_source', $validated) || array_key_exists('guitarpro_source', $validated))
                 && ! $request->user()->hasProAccess(),
             403,
         );
 
-        if (array_key_exists('alpha_tex', $validated) || array_key_exists('musicxml_source', $validated)) {
+        if (array_key_exists('alpha_tex', $validated) || array_key_exists('musicxml_source', $validated) || array_key_exists('guitarpro_source', $validated)) {
             // Template tablatures are read-only in the user-facing editor.
             abort_if($practiceRoutineStep->tab_source === 'template', 403);
             $alphaTex = $validated['alpha_tex'] ?? (array_key_exists('alpha_tex', $validated) ? null : $practiceRoutineStep->alpha_tex);
             $musicXml = $validated['musicxml_source'] ?? (array_key_exists('musicxml_source', $validated) ? null : $practiceRoutineStep->musicxml_source);
-            abort_if(filled($alphaTex) && filled($musicXml), 422, 'One score source per exercise.');
-            $validated['tab_source'] = filled($alphaTex) || filled($musicXml) ? 'user' : null;
+            $guitarPro = array_key_exists('guitarpro_source', $validated) ? $validated['guitarpro_source'] : $practiceRoutineStep->guitarpro_source;
+            abort_if(count(array_filter([$alphaTex, $musicXml, $guitarPro], fn ($source) => filled($source))) > 1, 422, 'One score source per exercise.');
+            $validated['tab_source'] = filled($alphaTex) || filled($musicXml) || filled($guitarPro) ? 'user' : null;
         }
 
         if ($validated['mode'] === 'classic') {
