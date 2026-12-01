@@ -292,6 +292,12 @@
     color: inherit;
     
     overflow: auto;
+
+    // The import preview grows asynchronously as AlphaTab renders systems.
+    // Do not let browser scroll anchoring follow the content below it.
+    &:has(.tab-editor__import-panel[aria-label="Guitar Pro preview"]:not([style*="display: none"])) {
+        overflow-anchor: none;
+    }
     
     .tab-editor { min-height: 100dvh; }
 }
