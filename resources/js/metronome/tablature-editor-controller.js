@@ -3,7 +3,7 @@ import {
     layoutTabMeasures, isTabFullMeasureRest, selectTabNoteIndices, copyTabFragment, pasteTabFragment, changeSelectedTabDurations,
     changeSelectedTabRhythm, tabBeatUnits, clearTabNotes, updateTabBreaks,
     breaksForInsertedTabNote, tabBeatNotes, setTabBeatNote,
-    removeTabNoteAtString, tabLegatoDirection, toggleTabLegato, normalizeTabLegato, toggleTabPalmMute, toggleTabTie, normalizeTabTies, toggleTabSlide, toggleTabPickStroke, TAB_DURATIONS, tabTempoAt, setTabMeasureTempo, shiftTabMeasureChanges, tabSignatureAt, setTabMeasureSignature
+    removeTabNoteAtString, tabLegatoDirection, toggleTabLegato, normalizeTabLegato, toggleTabPalmMute, toggleTabVibrato, toggleTabTie, normalizeTabTies, toggleTabSlide, toggleTabPickStroke, TAB_DURATIONS, tabTempoAt, setTabMeasureTempo, shiftTabMeasureChanges, tabSignatureAt, setTabMeasureSignature
 } from "./alphatab/tab-editor.js";
 
 // The Alpine component spreads these actions into its existing exercise state.
@@ -328,6 +328,18 @@ export function tablatureEditorMethods() {
                 ? this.tabSelectedIndices
                 : [this.tabSelectedIndex];
             const beats = toggleTabPalmMute(this.tabDraft.beats, selected);
+            if (beats === this.tabDraft.beats) return;
+            this.recordTabEditorUndo();
+            this.tabDraft = { ...this.tabDraft, beats };
+        },
+
+        toggleTabEditorVibrato() {
+            this.finishPendingTabDigit(false);
+            if (this.tabInsertAtBar || this.tabFullMusicXml || this.prototypePlaying || this.prototypePlaybackLoading) return;
+            const selected = this.tabSelectedIndices.length
+                ? this.tabSelectedIndices
+                : [this.tabSelectedIndex];
+            const beats = toggleTabVibrato(this.tabDraft.beats, selected);
             if (beats === this.tabDraft.beats) return;
             this.recordTabEditorUndo();
             this.tabDraft = { ...this.tabDraft, beats };
@@ -753,6 +765,12 @@ export function tablatureEditorMethods() {
                 techniqueKey === 'm') {
                 event.preventDefault();
                 this.toggleTabEditorPalmMute();
+                return;
+            }
+            if (!event.ctrlKey && !event.metaKey && !event.altKey && !event.repeat &&
+                techniqueKey === 'v') {
+                event.preventDefault();
+                this.toggleTabEditorVibrato();
                 return;
             }
             if (!event.ctrlKey && !event.metaKey && !event.altKey && !event.repeat &&
