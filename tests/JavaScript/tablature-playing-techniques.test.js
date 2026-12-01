@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    createTabDraft, toggleTabSlide, normalizeTabLegato, toggleTabPickStroke,
+    createTabDraft, toggleTabSlide, normalizeTabLegato, toggleTabPickStroke, toggleTabVibrato,
     serializeTabDraft, parseTabDraft, copyTabFragment, pasteTabFragment,
     changeSelectedTabDurations, setTabBeatNote
 } from '../../resources/js/metronome/alphatab/tab-editor.js';
@@ -84,4 +84,32 @@ test('editor undo and redo restore slides and picking independently', () => {
     editor.redoTabEditorChange();
     assert.equal(editor.tabDraft.beats[0].slide, 'ss');
     assert.equal(editor.tabDraft.beats[0].pickStroke, 'sd');
+});
+
+
+test('standard vibrato round-trips and toggles selected single notes, skipping rests and chords', () => {
+    const beats = [note(9), { ...note(12), palmMute: true, dotted: true }, { rest: true, duration: 8 }, { notes: [{ fret: 5, string: 1 }, { fret: 7, string: 2 }], duration: 8 }];
+    const enabled = toggleTabVibrato(beats, [0, 1, 2, 3]);
+    assert.deepEqual(enabled.map(b => b.vibrato), [true, true, undefined, undefined]);
+    assert.match(serializeTabDraft(draft(enabled)), /9\.1\{v\}/);
+    assert.deepEqual(roundTrip(enabled), enabled);
+    assert.deepEqual(toggleTabVibrato(enabled, [0, 1]), beats);
+    assert.equal(toggleTabVibrato(beats, [2, 3]), beats);
+});
+
+test('vibrato survives clipboard, undo and redo', () => {
+    const editor = {
+        ...tablatureEditorMethods(), tabDraft: draft([note(9)]),
+        tabSelectedIndex: 0, tabSelectedIndices: [0], tabSelectionAnchor: 0,
+        tabInsertAtBar: false, tabUndoHistory: [], tabRedoHistory: []
+    };
+    editor.toggleTabEditorVibrato();
+    assert.equal(editor.tabDraft.beats[0].vibrato, true);
+    const fragment = copyTabFragment(editor.tabDraft, [0]);
+    const pasted = pasteTabFragment(draft([note(3)]), 0, fragment);
+    assert.equal(pasted.draft.beats[pasted.start].vibrato, true);
+    editor.undoTabEditorChange();
+    assert.equal(editor.tabDraft.beats[0].vibrato, undefined);
+    editor.redoTabEditorChange();
+    assert.equal(editor.tabDraft.beats[0].vibrato, true);
 });
