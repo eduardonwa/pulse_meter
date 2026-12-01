@@ -171,7 +171,7 @@
                             <input type="checkbox" :checked="guitarProInsertRests" @change="toggleGuitarProRests($event.target.checked)" :disabled="!guitarProMeasures.trim() || !guitarProReady">
                             Insert a rest measure between non-consecutive measures
                         </label>
-                        <button class="button" data-type="outline" type="button" :disabled="!guitarProReady" @click="applyGuitarProSelection()">Preview selection</button>
+                        <button class="button" style="border: 1px solid hsl(var(--neutral-500));" data-type="outline" type="button" :disabled="!guitarProReady" @click="applyGuitarProSelection()">Preview selection</button>
                     </div>
                     <div x-ref="guitarProPreview" wire:ignore></div>
                     <div class="tab-editor__import-actions">
