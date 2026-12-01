@@ -26,6 +26,7 @@ export function guitarProPreviewMethods() {
     let previewKey = null
     let api = null
     let generation = 0
+    let playWhenReady = false
     return {
         guitarProOpen: false,
         guitarProLoading: false,
@@ -39,6 +40,7 @@ export function guitarProPreviewMethods() {
         guitarProInsertRests: false,
         dismissGuitarProPreview() {
             generation++
+            playWhenReady = false
             if (api) { api.stop(); api.destroy(); api = null }
             score = null
             previewScore = null
@@ -89,10 +91,16 @@ export function guitarProPreviewMethods() {
                 })
                 installMidiReloadListener(api)
                 api.playerReady.on(() => {
-                    if (request === generation) this.guitarProReady = true
+                    if (request !== generation) return
+                    this.guitarProReady = true
+                    if (playWhenReady) {
+                        playWhenReady = false
+                        this.playGuitarProPreview()
+                    }
                 })
                 api.error.on(error => {
                     if (request !== generation) return
+                    playWhenReady = false
                     this.guitarProReady = false
                     this.guitarProError = error?.message || 'Unable to render Guitar Pro score.'
                 })
@@ -111,6 +119,11 @@ export function guitarProPreviewMethods() {
         selectGuitarProTrack(value) {
             if (!api || !score) return
             this.guitarProTrack = Number(value)
+            this.applyGuitarProSelection()
+        },
+        toggleGuitarProRests(checked) {
+            this.guitarProInsertRests = checked
+            playWhenReady = false
             this.applyGuitarProSelection()
         },
         applyGuitarProSelection() {
@@ -136,12 +149,16 @@ export function guitarProPreviewMethods() {
         },
         playGuitarProPreview() {
             if (!api || !score || !this.guitarProReady) return
-            if (!this.applyGuitarProSelection() || !this.guitarProReady) return
+            if (!this.applyGuitarProSelection()) return
+            if (!this.guitarProReady) {
+                playWhenReady = true
+                return
+            }
             const track = previewScore === score ? this.guitarProTrack : 0
             api.changeTrackMute(previewScore.tracks, true)
             api.changeTrackMute([previewScore.tracks[track]], false)
             api.play()
         },
-        stopGuitarProPreview() { api?.stop() },
+        stopGuitarProPreview() { playWhenReady = false; api?.stop() },
     }
 }
