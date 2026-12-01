@@ -179,7 +179,7 @@
                         <button class="button" data-type="outline" type="button" @click="stopGuitarProPreview()">Stop</button>
                         <button class="button" data-type="outline" type="button" @click="dismissGuitarProPreview()">Close preview</button>
                     </div>
-                    <div x-ref="guitarProPreview" wire:ignore></div>
+                    <div class="tab-editor__guitar-pro-preview" x-ref="guitarProPreview" wire:ignore></div>
                 </div>
                 <div class="tab-editor__import-panel" x-show="prototypeMusicXmlFullSource" x-cloak role="region" aria-label="MusicXML import result">
                     <div class="tab-editor__import-result">
