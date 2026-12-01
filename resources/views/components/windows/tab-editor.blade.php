@@ -115,16 +115,22 @@
                             </div>
                         </div>
                     </div>
-                    <label class="button" data-type="secondary" data-variant="outline">
-                        Import MusicXML
-                        <input type="file" accept=".xml,.musicxml,application/xml,text/xml"
-                            @change="importPrototypeMusicXml($event)" class="sr-only">
-                    </label>
-                    <label class="button" data-type="secondary" data-variant="outline">
-                        Import Guitar Pro
-                        <input type="file" accept=".gp,.gp3,.gp4,.gp5,.gpx,.gp7,.gp8"
-                            @change="importGuitarPro($event)" class="sr-only">
-                    </label>
+                    <div class="tab-editor__import-dropdown" x-data="{ importOpen: false }"
+                        @click.outside="importOpen = false" @keydown.escape.stop="importOpen = false; $refs.importToggle.focus({ preventScroll: true })">
+                        <button class="button" data-type="secondary" data-variant="outline" type="button"
+                            x-ref="importToggle" aria-controls="tab-editor-import-options"
+                            :aria-expanded="importOpen.toString()" @click="importOpen = !importOpen; shortcutsOpen = false">
+                            Import <x-lucide-chevron-down width="16" height="16" />
+                        </button>
+                        <div id="tab-editor-import-options" class="tab-editor__import-options" x-show="importOpen" x-cloak>
+                            <button type="button" @click="importOpen = false; $refs.guitarProFile.click()">Guitar Pro</button>
+                            <button type="button" @click="importOpen = false; $refs.musicXmlFile.click()">MusicXML</button>
+                        </div>
+                        <input type="file" x-ref="guitarProFile" accept=".gp,.gp3,.gp4,.gp5,.gpx,.gp7,.gp8"
+                            @change="importGuitarPro($event)" hidden>
+                        <input type="file" x-ref="musicXmlFile" accept=".xml,.musicxml,application/xml,text/xml"
+                            @change="importPrototypeMusicXml($event)" hidden>
+                    </div>
                 </div>
 
                 <div id="tab-editor-info-panel" class="tab-editor__info-panel"
