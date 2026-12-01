@@ -164,11 +164,11 @@
                     <div x-show="guitarProTracks.length" class="tab-editor__import-result">
                         <label class="tab-editor__field">
                             <span>Measures</span>
-                            <input type="text" x-model="guitarProMeasures" placeholder="e.g. 4-10, 15, 2" maxlength="4000">
+                            <input type="text" class="tab-editor__measure-selection" x-model="guitarProMeasures" placeholder="e.g. 4-10, 15, 2" maxlength="4000">
                             <small>Leave empty to import the entire track. <span x-text="guitarProMeasureCount"></span> measures available.</small>
                         </label>
                         <label>
-                            <input type="checkbox" x-model="guitarProInsertRests" :disabled="!guitarProMeasures.trim()">
+                            <input type="checkbox" :checked="guitarProInsertRests" @change="toggleGuitarProRests($event.target.checked)" :disabled="!guitarProMeasures.trim() || !guitarProReady">
                             Insert a rest measure between non-consecutive measures
                         </label>
                         <button class="button" data-type="outline" type="button" :disabled="!guitarProReady" @click="applyGuitarProSelection()">Preview selection</button>
