@@ -117,11 +117,15 @@
                     </div>
                     <div class="tab-editor__import-dropdown" x-data="{ importOpen: false }"
                         @click.outside="importOpen = false" @keydown.escape.stop="importOpen = false; $refs.importToggle.focus({ preventScroll: true })">
-                        <button class="button" data-type="secondary" data-variant="outline" type="button"
-                            x-ref="importToggle" aria-controls="tab-editor-import-options"
-                            :aria-expanded="importOpen.toString()" @click="importOpen = !importOpen; shortcutsOpen = false">
-                            Import <x-lucide-chevron-down width="16" height="16" />
-                        </button>
+                        <div class="tab-editor__import-split" role="group" aria-label="Import score">
+                            <button class="button" data-type="secondary" type="button" title="Import Guitar Pro"
+                                @click="importOpen = false; $refs.guitarProFile.click()">Import</button>
+                            <button class="button" data-type="secondary" type="button"
+                                x-ref="importToggle" aria-label="Choose import format" aria-controls="tab-editor-import-options"
+                                :aria-expanded="importOpen.toString()" @click="importOpen = !importOpen; shortcutsOpen = false">
+                                <x-lucide-chevron-down width="16" height="16" />
+                            </button>
+                        </div>
                         <div id="tab-editor-import-options" class="tab-editor__import-options" x-show="importOpen" x-cloak>
                             <button type="button" @click="importOpen = false; $refs.guitarProFile.click()">Guitar Pro</button>
                             <button type="button" @click="importOpen = false; $refs.musicXmlFile.click()">MusicXML</button>
