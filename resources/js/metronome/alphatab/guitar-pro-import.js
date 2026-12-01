@@ -28,6 +28,29 @@ export function guitarProPreviewMethods() {
     let generation = 0
     let playWhenReady = false
     let restoreFullWhenReady = false
+    let releaseScrollGuard = () => {}
+
+    // Keep the dialog at its pre-render position while the score grows.
+    // Release immediately on deliberate navigation, so loading never traps scrolling.
+    function guardRenderScroll(dialog) {
+        releaseScrollGuard()
+        if (!dialog) return
+        const top = dialog.scrollTop
+        const restore = () => { if (dialog.scrollTop !== top) dialog.scrollTop = top }
+        const observer = new ResizeObserver(restore)
+        const host = dialog.querySelector('.tab-editor__guitar-pro-preview')
+        if (host) observer.observe(host)
+        dialog.addEventListener('scroll', restore, { passive: true })
+        const events = ['wheel', 'touchstart', 'pointerdown', 'keydown']
+        const release = () => {
+            observer.disconnect()
+            dialog.removeEventListener('scroll', restore)
+            for (const event of events) dialog.removeEventListener(event, release, true)
+            if (releaseScrollGuard === release) releaseScrollGuard = () => {}
+        }
+        for (const event of events) dialog.addEventListener(event, release, { capture: true, passive: true })
+        releaseScrollGuard = release
+    }
     return {
         guitarProOpen: false,
         guitarProLoading: false,
@@ -41,6 +64,7 @@ export function guitarProPreviewMethods() {
         guitarProInsertRests: false,
         dismissGuitarProPreview() {
             generation++
+            releaseScrollGuard()
             playWhenReady = false
             restoreFullWhenReady = false
             if (api) { api.stop(); api.destroy(); api = null }
@@ -83,12 +107,14 @@ export function guitarProPreviewMethods() {
                 this.guitarProInsertRests = false
                 await this.$nextTick()
                 if (request !== generation) return
+                guardRenderScroll(this.$refs.tabEditorDialog)
                 api = new alphaTab.AlphaTabApi(this.$refs.guitarProPreview, {
                     core: { fontDirectory: '/font/' },
                     player: {
                         playerMode: alphaTab.PlayerMode.EnabledSynthesizer,
                         soundFont: '/soundfont/sonivox.sf2',
                         scrollMode: alphaTab.ScrollMode.Off,
+                        scrollElement: this.$refs.tabEditorDialog,
                     },
                 })
                 installMidiReloadListener(api)
@@ -107,8 +133,15 @@ export function guitarProPreviewMethods() {
                         this.playGuitarProPreview()
                     }
                 })
+                api.postRenderFinished.on(() => {
+                    if (request !== generation) return
+                    // Allow the browser to finish layout before removing the guard.
+                    const release = releaseScrollGuard
+                    requestAnimationFrame(() => requestAnimationFrame(() => release()))
+                })
                 api.error.on(error => {
                     if (request !== generation) return
+                    releaseScrollGuard()
                     playWhenReady = false
                     this.guitarProReady = false
                     this.guitarProError = error?.message || 'Unable to render Guitar Pro score.'
@@ -118,6 +151,7 @@ export function guitarProPreviewMethods() {
                 previewGuitarProTrack(api, score, 0)
             } catch (error) {
                 if (request === generation) {
+                    releaseScrollGuard()
                     this.guitarProError = error?.message || 'Unable to open Guitar Pro file.'
                     this.guitarProReady = false
                 }
@@ -161,6 +195,7 @@ export function guitarProPreviewMethods() {
                 api.stop()
                 api.playbackRange = null
                 api.clearPlaybackRangeHighlight()
+                guardRenderScroll(this.$refs.tabEditorDialog)
                 this.guitarProReady = false
                 previewGuitarProTrack(api, next, measures ? 0 : this.guitarProTrack)
                 previewScore = next
@@ -168,6 +203,7 @@ export function guitarProPreviewMethods() {
                 this.guitarProError = ''
                 return true
             } catch (error) {
+                releaseScrollGuard()
                 this.guitarProError = error.message
                 return false
             }
@@ -222,6 +258,7 @@ export function guitarProPreviewMethods() {
                 return
             }
             const track = previewScore === score ? this.guitarProTrack : 0
+            releaseScrollGuard()
             api.changeTrackMute(previewScore.tracks, true)
             api.changeTrackMute([previewScore.tracks[track]], false)
             api.play()
