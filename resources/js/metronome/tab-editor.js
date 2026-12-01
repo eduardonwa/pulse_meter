@@ -1,9 +1,11 @@
+import { guitarProPreviewMethods } from './alphatab/guitar-pro-import.js'
 import { parseMusicXmlTab } from './alphatab/musicxml-import.js'
 import { serializeTabDraft, tabBeatUnits } from './alphatab/tab-editor.js'
 
 // Tab editor state. Leave global Practice controls and persistence untouched.
 export function tabEditor() {
     return {
+    ...guitarProPreviewMethods(),
     prototypeMessage: '',
     prototypeMessageType: 'success',
     tabScorePreviewError: '',
@@ -88,6 +90,7 @@ export function tabEditor() {
         return 'dorelog:tab-editor:transport-v1:' + id
     },
     prepareRedesignEditor() {
+        this.dismissGuitarProPreview()
         this.tabScorePreviewError = ''
         this.tabScoreRenderedKey = ''
         this.prototypeMessage = ''
@@ -249,6 +252,7 @@ export function tabEditor() {
         const file = input.files?.[0]
         input.value = ''
         if (!file) return
+        this.dismissGuitarProPreview()
         this.$refs.tabEditorImportDetails?.removeAttribute('open')
         this.prototypeMusicXmlImport = null
         this.prototypeMusicXmlFullSource = null
