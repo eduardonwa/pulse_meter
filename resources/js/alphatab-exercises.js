@@ -300,7 +300,8 @@ export function scaleGuitarProTempo(score, bpm) {
     const base = nativeFirstTempo(score, bpm)
     const ratio = bpm / base
     if (!Number.isFinite(ratio) || ratio <= 0 || ratio === 1) return score
-    if (Number(score.tempo) > 0) score.tempo = Math.round(score.tempo * ratio)
+    // Score.tempo is a getter in AlphaTab 1.8.4; update its tempo
+    // automations instead of assigning to the read-only property.
     for (const bar of score.masterBars ?? []) {
         for (const automation of bar.tempoAutomations ?? []) {
             if (Number(automation.value) > 0) automation.value = Math.max(1, Math.round(automation.value * ratio))
