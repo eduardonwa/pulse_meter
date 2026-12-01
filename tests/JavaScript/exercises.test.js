@@ -252,3 +252,31 @@ test('Drill and Classic always start looping AlphaTab independently of preferenc
         global.requestAnimationFrame = previousAnimationFrame
     }
 })
+
+
+test('saving idle exercise BPM refreshes mounted AlphaTab after bindings update', async () => {
+    const { session } = createEditingSession()
+    session.steps[0].alpha_tex = '3.3 5.3'
+    session.isPlaying = false
+    session.stepForm.bpm = 120
+
+    const callbacks = []
+    session.$nextTick = callback => callbacks.push(callback)
+    const received = []
+    const listener = event => received.push(event.detail)
+    window.addEventListener('alphatab:set-bpm', listener)
+
+    try {
+        await session.saveStepForm()
+        assert.equal(session.steps[0].bpm, 120)
+        assert.deepEqual(received, [])
+
+        for (const callback of callbacks) callback()
+
+        assert.deepEqual(received, [
+            { index: 0, bpm: 120, renderTempo: true },
+        ])
+    } finally {
+        window.removeEventListener('alphatab:set-bpm', listener)
+    }
+})
