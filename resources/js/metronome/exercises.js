@@ -500,6 +500,23 @@ export function exercises() {
                     }
                 }
 
+                // The score stays mounted when the exercise settings change.
+                // Refresh idle notation after Alpine has updated its data bindings.
+                if (changedFields.includes("bpm") &&
+                    this.hasAlphaTabPattern(updatedStep) &&
+                    !(this.activeExerciseIndex === this.stepFormIndex && this.isPlaying)) {
+                    const index = this.stepFormIndex;
+                    const bpm = Number(updatedStep.bpm);
+
+                    this.$nextTick(() => {
+                        window.dispatchEvent(
+                            new CustomEvent("alphatab:set-bpm", {
+                                detail: { index, bpm, renderTempo: true },
+                            }),
+                        );
+                    });
+                }
+
                 if (changedFields.length > 0) {
                     analyticsEvent =
                         previousOrigin === "preset"
