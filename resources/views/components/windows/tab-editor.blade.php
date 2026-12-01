@@ -173,13 +173,13 @@
                         </label>
                         <button class="button" style="border: 1px solid hsl(var(--neutral-500));" data-type="outline" type="button" :disabled="!guitarProReady" @click="applyGuitarProSelection()">Preview selection</button>
                     </div>
-                    <div x-ref="guitarProPreview" wire:ignore></div>
                     <div class="tab-editor__import-actions">
                         <button class="button" data-type="primary" type="button" :disabled="!guitarProReady" @click="playGuitarProPreview()">Play selection</button>
                         <button class="button" data-type="primary" type="button" :disabled="!guitarProReady" @click="importGuitarProForPlayback()">Import for playback</button>
                         <button class="button" data-type="outline" type="button" @click="stopGuitarProPreview()">Stop</button>
                         <button class="button" data-type="outline" type="button" @click="dismissGuitarProPreview()">Close preview</button>
                     </div>
+                    <div x-ref="guitarProPreview" wire:ignore></div>
                 </div>
                 <div class="tab-editor__import-panel" x-show="prototypeMusicXmlFullSource" x-cloak role="region" aria-label="MusicXML import result">
                     <div class="tab-editor__import-result">
