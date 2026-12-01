@@ -20,3 +20,37 @@ test('track preview retains original score and selects only the requested track 
     assert.deepEqual(calls, ['stop', [score, [1]]])
     assert.throws(() => previewGuitarProTrack(api, score, 3))
 })
+
+
+import { parseGuitarProMeasures, guitarProSequence, buildGuitarProSelection } from '../../resources/js/metronome/alphatab/guitar-pro-selection.js'
+
+test('measure syntax preserves order, repetitions and ranges; blank means entire track', () => {
+    assert.equal(parseGuitarProMeasures(' ', 50), null)
+    assert.deepEqual(parseGuitarProMeasures('4-6, 10, 2, 2', 50), [4, 5, 6, 10, 2, 2])
+    for (const value of ['0', '51', '8-4', '4,,5', '4.5', '4-']) {
+        assert.throws(() => parseGuitarProMeasures(value, 50))
+    }
+})
+
+test('optional rest occurs only at a discontinuity', () => {
+    const measures = [4, 5, 10, 11, 3]
+    assert.deepEqual(guitarProSequence(measures, true).map(x => x.rest ? null : x.source), [4, 5, null, 10, 11, null, 3])
+    assert.deepEqual(guitarProSequence(measures, false).map(x => x.source), measures)
+})
+
+test('selection preserves source data and copies meter and tempo into gap measures', () => {
+    const score = { tempo: 100, masterBars: [
+        { timeSignatureNumerator: 4, tempoAutomations: [] },
+        { timeSignatureNumerator: 7, timeSignatureDenominator: 8, tempoAutomations: [{ type: 0, value: 150, ratioPosition: 0 }] },
+        { timeSignatureNumerator: 3, tempoAutomations: [] },
+    ], tracks: [{ staves: [{ bars: [1, 2, 3].map(fret => ({ voices: [{ beats: [{ duration: 4, notes: [{ fret }] }] }] })) }] }] }
+    const before = JSON.stringify(score)
+    const alphaTab = { model: { JsonConverter: { scoreToJson: JSON.stringify, jsonToScore: json => JSON.parse(json) } } }
+    const selected = buildGuitarProSelection(alphaTab, score, 0, [2, 1], true)
+    assert.equal(JSON.stringify(score), before)
+    assert.equal(selected.masterBars.length, 3)
+    assert.equal(selected.masterBars[1].timeSignatureNumerator, 7)
+    assert.equal(selected.masterBars[1].tempoAutomations[0].value, 150)
+    assert.equal(selected.masterBars[2].tempoAutomations[0].value, 100)
+    assert.deepEqual(selected.tracks[0].staves[0].bars[1].voices[0].beats[0].notes, [])
+})
