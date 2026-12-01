@@ -120,6 +120,11 @@
                         <input type="file" accept=".xml,.musicxml,application/xml,text/xml"
                             @change="importPrototypeMusicXml($event)" class="sr-only">
                     </label>
+                    <label class="button" data-type="secondary" data-variant="outline">
+                        Import Guitar Pro
+                        <input type="file" accept=".gp,.gp3,.gp4,.gp5,.gpx,.gp7,.gp8"
+                            @change="importGuitarPro($event)" class="sr-only">
+                    </label>
                 </div>
 
                 <div id="tab-editor-info-panel" class="tab-editor__info-panel"
@@ -140,6 +145,28 @@
                             <option value="30">Distortion</option>
                         </select>
                     </label>
+                </div>
+                <div class="tab-editor__import-panel" x-show="guitarProOpen" x-cloak role="region" aria-label="Guitar Pro preview">
+                    <div class="tab-editor__import-result">
+                        <strong x-text="guitarProTitle || 'Guitar Pro'"></strong>
+                        <p>Preview a track from your Guitar Pro file. Saving selected measures as an exercise is not available yet.</p>
+                        <p x-show="guitarProLoading" role="status">Loading Guitar Pro file…</p>
+                        <p x-show="guitarProError" x-text="guitarProError" role="alert"></p>
+                        <label class="tab-editor__field" x-show="guitarProTracks.length">
+                            <span>Track</span>
+                            <select :value="guitarProTrack" @change="selectGuitarProTrack($event.target.value)">
+                                <template x-for="track in guitarProTracks" :key="track.index">
+                                    <option :value="track.index" x-text="track.name"></option>
+                                </template>
+                            </select>
+                        </label>
+                    </div>
+                    <div x-ref="guitarProPreview" wire:ignore></div>
+                    <div class="tab-editor__import-actions">
+                        <button class="button" data-type="primary" type="button" :disabled="!guitarProReady" @click="playGuitarProPreview()">Play track</button>
+                        <button class="button" data-type="outline" type="button" @click="stopGuitarProPreview()">Stop</button>
+                        <button class="button" data-type="outline" type="button" @click="dismissGuitarProPreview()">Close preview</button>
+                    </div>
                 </div>
                 <div class="tab-editor__import-panel" x-show="prototypeMusicXmlFullSource" x-cloak role="region" aria-label="MusicXML import result">
                     <div class="tab-editor__import-result">
