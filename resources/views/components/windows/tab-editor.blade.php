@@ -601,16 +601,18 @@
                         </select>
                     </label>
                     <label class="tab-editor__field">
-                        <span>Measures</span>
+                        <span>Measures (<span x-text="guitarProMeasureCount"></span>)</span>
                         <input type="text" class="tab-editor__measure-selection" :value="guitarProMeasures" @input="updateGuitarProMeasures($event.target.value)" placeholder="e.g. 4-10, 15, 2" maxlength="4000">
                     </label>
+                </div>
+                <div class="tab-editor__guitar-pro-options" x-show="guitarProTracks.length">
                     <label class="tab-editor__guitar-pro-rests">
                         <input type="checkbox" :checked="guitarProInsertRests" @change="toggleGuitarProRests($event.target.checked)" :disabled="!guitarProMeasures.trim() || !guitarProReady">
                         Insert rest between non-consecutive measures
                     </label>
                     <button class="button" data-type="outline" type="button" :disabled="!guitarProReady" @click="previewGuitarProSelection()" x-text="guitarProFragmentPreview ? 'Back to full track' : 'Preview selection'">Preview selection</button>
                 </div>
-                <small x-show="guitarProTracks.length">Leave Measures empty to import the highlighted fragment or entire track. <span x-text="guitarProMeasureCount"></span> measures available.</small>
+                <small x-show="guitarProTracks.length">Click and drag to select a fragment.</small>
             </header>
             <div class="tab-editor__guitar-pro-scroll" x-ref="guitarProScroll" tabindex="0" aria-label="Guitar Pro tablature">
                 <div class="tab-editor__import-actions tab-editor__guitar-pro-toolbar" role="group" aria-label="Guitar Pro playback controls">
