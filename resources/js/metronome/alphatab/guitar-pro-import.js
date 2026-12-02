@@ -107,6 +107,7 @@ export function guitarProPreviewMethods() {
         guitarProOpen: false,
         guitarProLoading: false,
         guitarProReady: false,
+        guitarProPlaying: false,
         guitarProError: '',
         guitarProTitle: '',
         guitarProTracks: [],
@@ -131,6 +132,7 @@ export function guitarProPreviewMethods() {
             this.guitarProOpen = false
             this.guitarProLoading = false
             this.guitarProReady = false
+            this.guitarProPlaying = false
             this.guitarProTracks = []
             this.guitarProMeasureCount = 0
             this.guitarProMeasures = ''
@@ -194,6 +196,14 @@ export function guitarProPreviewMethods() {
                     if (!args?.playbackRange) nativeHighlight = null
                     this.guitarProHasHighlight = Boolean(args?.playbackRange || nativeHighlight)
                 })
+                api.playerStateChanged.on(event => {
+                    if (request !== generation) return
+                    this.guitarProPlaying = event.state === alphaTab.synth.PlayerState.Playing
+                })
+                api.playerFinished.on(() => {
+                    if (request !== generation) return
+                    this.guitarProPlaying = false
+                })
                 api.playerReady.on(() => {
                     if (request !== generation) return
                     this.guitarProReady = true
@@ -217,6 +227,7 @@ export function guitarProPreviewMethods() {
                     if (request !== generation) return
                     releaseScrollGuard()
                     playWhenReady = false
+                    this.guitarProPlaying = false
                     this.guitarProReady = false
                     this.guitarProError = error?.message || 'Unable to render Guitar Pro score.'
                 })
@@ -286,6 +297,7 @@ export function guitarProPreviewMethods() {
                 // Capture the viewport before stop/range clearing can move the cursor.
                 guardRenderScroll(this.$refs.guitarProScroll)
                 api.stop()
+                this.guitarProPlaying = false
                 api.playbackRange = null
                 api.clearPlaybackRangeHighlight()
                 nativeHighlight = null
@@ -367,6 +379,14 @@ export function guitarProPreviewMethods() {
             api.changeTrackMute([previewScore.tracks[track]], false)
             api.play()
         },
-        stopGuitarProPreview() { playWhenReady = false; api?.stop() },
+        toggleGuitarProPreview() {
+            if (this.guitarProPlaying || playWhenReady) this.stopGuitarProPreview()
+            else this.playGuitarProPreview()
+        },
+        stopGuitarProPreview() {
+            playWhenReady = false
+            api?.stop()
+            this.guitarProPlaying = false
+        },
     }
 }
