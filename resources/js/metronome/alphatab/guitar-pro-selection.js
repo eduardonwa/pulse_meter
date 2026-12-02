@@ -22,7 +22,7 @@ export function guitarProSequence(measures, insertRests) {
 
 // Work on the serialized graph, never on the source score. Use the preceding
 // measure's meter for a separator and its ending tempo for the count-through.
-export function buildGuitarProSelection(alphaTab, score, trackIndex, measures, insertRests, settings) {
+export function buildGuitarProSelection(alphaTab, score, trackIndex, measures, insertRests, settings, fragment = null) {
     const converter = alphaTab.model.JsonConverter
     const original = JSON.parse(converter.scoreToJson(score))
     const key = (object, name) => Object.keys(object).find(k => k.toLowerCase() === name.toLowerCase()) ?? name
@@ -34,6 +34,7 @@ export function buildGuitarProSelection(alphaTab, score, trackIndex, measures, i
     const track = tracks?.[trackIndex]
     if (!track || !masterBars?.length) throw new Error('Invalid Guitar Pro score.')
     const sequence = guitarProSequence(measures, insertRests)
+    if (fragment) validateGuitarProFragment(score.tracks[trackIndex], fragment)
     const tempos = []
     let tempo = get(original, 'tempo') || 120
     for (const bar of masterBars) {
@@ -69,7 +70,7 @@ export function buildGuitarProSelection(alphaTab, score, trackIndex, measures, i
         set(bar, 'tempoAutomations', automations)
         return bar
     }))
-    for (const staff of get(selectedTrack, 'staves')) {
+    for (const [staffIndex, staff] of get(selectedTrack, 'staves').entries()) {
         const bars = get(staff, 'bars')
         set(staff, 'bars', sequence.map((entry, index) => {
             const source = bars[entry.source - 1]
@@ -79,7 +80,7 @@ export function buildGuitarProSelection(alphaTab, score, trackIndex, measures, i
             const previous = sequence[index - 1], next = sequence[index + 1]
             const incoming = previous && !previous.rest && entry.source === previous.source + 1
             const outgoing = next && !next.rest && next.source === entry.source + 1
-            for (const voice of get(bar, 'voices')) {
+            for (const [voiceIndex, voice] of get(bar, 'voices').entries()) {
                 if (entry.rest) {
                     // A whole-bar rest is represented by a single whole rest beat.
                     set(voice, 'beats', [{ duration: 1, notes: [], isEmpty: false }])
@@ -87,8 +88,31 @@ export function buildGuitarProSelection(alphaTab, score, trackIndex, measures, i
                 }
                 const beats = get(voice, 'beats')
                 for (const [beatIndex, beat] of beats.entries()) {
-                    for (const note of get(beat, 'notes') ?? []) {
-                        if (!incoming && beatIndex === 0) {
+                    const position = { measure: entry.source, beat: beatIndex }
+                    if (fragment && !fragmentContains(fragment, position)) {
+                        // Retain rhythmic fields (including dots and tuplets).
+                        set(beat, 'notes', [])
+                        set(beat, 'isEmpty', false)
+                        continue
+                    }
+                    const sourceBeat = score.tracks[trackIndex]?.staves?.[staffIndex]?.bars?.[entry.source - 1]?.voices?.[voiceIndex]?.beats?.[beatIndex]
+                    for (const [noteIndex, note] of (get(beat, 'notes') ?? []).entries()) {
+                        const nativeNote = sourceBeat?.notes?.[noteIndex]
+                        const originBeat = nativeNote?.tieOrigin?.beat
+                        if (fragment && get(note, 'isTieDestination')) {
+                            const origin = originBeat && { measure: originBeat.voice.bar.index + 1, beat: originBeat.index }
+                            if (!origin || !fragmentContains(fragment, origin)) {
+                                throw new Error('Include the original attack of the tied note, or start after the tie.')
+                            }
+                        }
+                        if (fragment && compareFragmentPositions(position, fragment.start) === 0) {
+                            set(note, 'isHammerPullDestination', false)
+                        }
+                        if (fragment && compareFragmentPositions(position, fragment.end) === 0) {
+                            set(note, 'isHammerPullOrigin', false)
+                            if ([1, 2].includes(get(note, 'slideOutType'))) set(note, 'slideOutType', 0)
+                        }
+                        if (!fragment && !incoming && beatIndex === 0) {
                             set(note, 'isTieDestination', false)
                             set(note, 'isHammerPullDestination', false)
                         }
@@ -104,4 +128,39 @@ export function buildGuitarProSelection(alphaTab, score, trackIndex, measures, i
         }))
     }
     return converter.jsonToScore(JSON.stringify(output), settings)
+}
+
+export function compareFragmentPositions(a, b) {
+    return a.measure - b.measure || a.beat - b.beat
+}
+
+export function normalizeGuitarProFragment(a, b) {
+    return compareFragmentPositions(a, b) <= 0 ? { start: a, end: b } : { start: b, end: a }
+}
+
+export function fragmentContains(fragment, position) {
+    return compareFragmentPositions(position, fragment.start) >= 0 &&
+        compareFragmentPositions(position, fragment.end) <= 0
+}
+
+export function validateGuitarProFragment(track, fragment) {
+    const { start, end } = fragment
+    if (track?.staves?.length !== 1 || compareFragmentPositions(start, end) > 0) {
+        throw new Error('Fragment selection currently supports a single staff and voice.')
+    }
+    for (let measure = start.measure; measure <= end.measure; measure++) {
+        const bar = track.staves[0].bars[measure - 1]
+        if (!bar || bar.voices.length !== 1 || bar.voices[0].beats.some(beat => beat.graceType)) {
+            throw new Error('Fragment selection currently requires one voice without grace notes.')
+        }
+    }
+    for (const position of [start, end]) {
+        if (!Number.isInteger(position.beat) || !track.staves[0].bars[position.measure - 1]?.voices[0]?.beats[position.beat]) {
+            throw new Error('Invalid fragment boundary.')
+        }
+    }
+}
+
+export function guitarProFragmentMeasures(fragment) {
+    return Array.from({ length: fragment.end.measure - fragment.start.measure + 1 }, (_, i) => fragment.start.measure + i)
 }
