@@ -88,6 +88,8 @@ export function buildGuitarProSelection(alphaTab, score, trackIndex, measures, i
                 }
                 const beats = get(voice, 'beats')
                 for (const [beatIndex, beat] of beats.entries()) {
+                    // Preserve AlphaTab's empty secondary voice placeholders unchanged.
+                    if (fragment && voiceIndex > 0) continue
                     const position = { measure: entry.source, beat: beatIndex }
                     if (fragment && !containsFragment(fragment, position)) {
                         // Only rhythmic information is needed for an excluded beat.
@@ -164,9 +166,13 @@ function validateFragment(track, fragment) {
     }
     for (const measure of fragmentMeasures(fragment)) {
         const bar = track.staves[0].bars[measure - 1]
-        // AlphaTab may retain empty secondary voices; they need separate handling.
-        if (!bar || bar.voices.length !== 1 || bar.voices[0].beats.some(beat => beat.graceType)) {
-            throw new Error('Fragment selection currently requires one voice without grace notes.')
+        if (!bar?.voices?.[0]) throw new Error('Missing primary voice in measure ' + measure + '.')
+        // Guitar Pro commonly stores unused voice slots with empty placeholder beats.
+        if (bar.voices.slice(1).some(voice => voice.beats.some(beat => beat.notes?.length))) {
+            throw new Error('Measure ' + measure + ' contains notes in a secondary voice; fragment import does not yet support polyphonic voices.')
+        }
+        if (bar.voices[0].beats.some(beat => beat.graceType)) {
+            throw new Error('Measure ' + measure + ' contains grace notes; fragment import does not yet support them.')
         }
     }
     for (const p of [fragment.start, fragment.end]) {
