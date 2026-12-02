@@ -140,7 +140,8 @@ function comparePositions(a, b) {
 export function fragmentFromHighlight(track, event) {
     const position = beat => {
         const bar = beat?.voice?.bar
-        if (!bar || track?.staves?.[0]?.bars?.[bar.index]?.voices?.[0]?.beats?.[beat.index] !== beat) return null
+        const original = track?.staves?.[0]?.bars?.[bar?.index]?.voices?.[0]?.beats?.[beat?.index]
+        if (!original || (original !== beat && (original.id == null || original.id !== beat.id))) return null
         return { measure: bar.index + 1, beat: beat.index }
     }
     const a = position(event?.startBeat), b = position(event?.endBeat)
@@ -171,4 +172,15 @@ function validateFragment(track, fragment) {
     for (const p of [fragment.start, fragment.end]) {
         if (!track.staves[0].bars[p.measure - 1]?.voices[0]?.beats[p.beat]) throw new Error('Invalid fragment boundary.')
     }
+}
+
+// The player range is authoritative after a native drag. Its end is exclusive.
+export function fragmentFromPlaybackRange(api, track, trackIndex) {
+    const range = api.playbackRange
+    if (!range || !api.tickCache || !Number.isFinite(range.startTick) ||
+        !Number.isFinite(range.endTick) || range.endTick <= range.startTick) return null
+    const tracks = new Set([trackIndex])
+    const startBeat = api.tickCache.findBeat(tracks, range.startTick)?.currentBeat
+    const endBeat = api.tickCache.findBeat(tracks, range.endTick - 1)?.currentBeat
+    return fragmentFromHighlight(track, { startBeat, endBeat })
 }
