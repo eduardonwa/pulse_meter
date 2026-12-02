@@ -624,7 +624,7 @@
                         <span x-text="!guitarProMeasures.trim() && (guitarProHasHighlight || guitarProFragmentPreview) ? 'Import selection' : 'Import for playback'">Import for playback</span>
                     </button>
                     <button class="button" data-type="outline" type="button" @click="dismissGuitarProPreview()">
-                        <x-lucide-arrow-left aria-hidden="true" />
+                        <x-lucide-log-out aria-hidden="true" />
                         Close preview
                     </button>
                 </div>
