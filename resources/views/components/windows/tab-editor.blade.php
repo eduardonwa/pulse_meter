@@ -614,10 +614,20 @@
             </header>
             <div class="tab-editor__guitar-pro-scroll" x-ref="guitarProScroll" tabindex="0" aria-label="Guitar Pro tablature">
                 <div class="tab-editor__import-actions tab-editor__guitar-pro-toolbar" role="group" aria-label="Guitar Pro playback controls">
-                        <button class="button" data-type="outline" type="button" :disabled="!guitarProReady && !guitarProPlaying" :class="{ 'is-active': guitarProPlaying }" :aria-pressed="guitarProPlaying.toString()" @click="toggleGuitarProPreview()" x-text="guitarProPlaying ? 'Stop selection' : 'Play selection'">Play selection</button>
-                        <button class="button" data-type="primary" type="button" :disabled="!guitarProReady" @click="importGuitarProForPlayback()" x-text="!guitarProMeasures.trim() && (guitarProHasHighlight || guitarProFragmentPreview) ? 'Import selection' : 'Import for playback'">Import for playback</button>
-                        <button class="button" data-type="outline" type="button" @click="dismissGuitarProPreview()">Close preview</button>
-                    </div>
+                    <button class="button" data-type="outline" type="button" :disabled="!guitarProReady && !guitarProPlaying" :class="{ 'is-active': guitarProPlaying }" :aria-pressed="guitarProPlaying.toString()" @click="toggleGuitarProPreview()">
+                        <x-lucide-play x-show="!guitarProPlaying" aria-hidden="true" />
+                        <x-lucide-square x-show="guitarProPlaying" x-cloak aria-hidden="true" />
+                        <span x-text="guitarProPlaying ? 'Stop selection' : 'Play selection'">Play selection</span>
+                    </button>
+                    <button class="button" data-type="primary" type="button" :disabled="!guitarProReady" @click="importGuitarProForPlayback()">
+                        <x-lucide-import aria-hidden="true" />
+                        <span x-text="!guitarProMeasures.trim() && (guitarProHasHighlight || guitarProFragmentPreview) ? 'Import selection' : 'Import for playback'">Import for playback</span>
+                    </button>
+                    <button class="button" data-type="outline" type="button" @click="dismissGuitarProPreview()">
+                        <x-lucide-arrow-left aria-hidden="true" />
+                        Close preview
+                    </button>
+                </div>
                 <div class="tab-editor__guitar-pro-preview" x-ref="guitarProPreview" wire:ignore></div>
             </div>
         </section>
