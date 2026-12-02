@@ -106,6 +106,62 @@
         .reasoning { font-weight: 400; }
     }
 
+    &__guitar-pro-view {
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+        height: 100%;
+        min-height: 0;
+        min-width: 0;
+    }
+
+    &__guitar-pro-header {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+        gap: $size-3;
+        padding: $size-3 $size-4;
+        background: hsl(var(--neutral-200));
+        border-block-end: 1px solid hsl(var(--neutral-800) / .15);
+        p { margin: 0; }
+    }
+
+    &__guitar-pro-scroll {
+        min-width: 0;
+        min-height: 0;
+        overflow: auto;
+        overflow-anchor: none;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        position: relative;
+    }
+
+    &__guitar-pro-toolbar {
+        position: sticky;
+        top: $size-2;
+        z-index: 30;
+        width: fit-content;
+        max-width: calc(100% - 1rem);
+        margin: $size-2 auto;
+        padding: $size-2;
+        flex-wrap: wrap;
+        border-radius: $border-radius-2;
+        background: hsl(var(--neutral-800));
+        color: hsl(var(--neutral-100));
+
+        > .button {
+            color: inherit;
+            background: transparent;
+            border: 1px solid hsl(var(--neutral-100) / .25);
+            &:hover:not(:disabled) {
+                background: hsl(var(--neutral-100) / .12);
+            }
+        }
+    }
+
+    &__guitar-pro-preview {
+        min-width: 0;
+        width: 100%;
+    }
+
     &__guitar-pro-title {
         font-weight: 700;
     }
