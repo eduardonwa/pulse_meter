@@ -37,9 +37,9 @@
 
         <template x-if="practiceMode === 'routine'">
             <section class="routine">
-                <x-metronome.controls-dropdown>
+                {{-- <x-metronome.controls-dropdown>
                     <x-metronome.routine-playback-controls />
-                </x-metronome.controls-dropdown>
+                </x-metronome.controls-dropdown> --}}
 
                 <ul class="routine__exercises" data-onboarding-exercise-list
                     @dorelog:onboarding-mobile-state.window="mobileExpandedIndex = $event.detail.index; $nextTick(() => $dispatch('picker:sync'))">
