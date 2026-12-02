@@ -252,12 +252,13 @@ export function guitarProPreviewMethods() {
         importGuitarProForPlayback() {
             if (!this.guitarProReady || !score || !api) return
             try {
-                const measures = fragment ? fragmentMeasures(fragment) : parseGuitarProMeasures(this.guitarProMeasures, this.guitarProMeasureCount)
+                const activeFragment = previewScore === score && highlighted ? highlighted : fragment
+                const measures = activeFragment ? fragmentMeasures(activeFragment) : parseGuitarProMeasures(this.guitarProMeasures, this.guitarProMeasureCount)
                 // Full tracks retain the original repeat map; explicit selections
                 // already have a single track and a linear measure sequence.
                 const converter = alphaTab.model.JsonConverter
                 const native = measures
-                    ? buildGuitarProSelection(alphaTab, score, this.guitarProTrack, measures, fragment ? false : this.guitarProInsertRests, api.settings, fragment)
+                    ? buildGuitarProSelection(alphaTab, score, this.guitarProTrack, measures, activeFragment ? false : this.guitarProInsertRests, api.settings, activeFragment)
                     : score
                 const data = JSON.parse(converter.scoreToJson(native))
                 if (!measures) {
