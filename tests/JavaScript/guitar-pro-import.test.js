@@ -89,7 +89,8 @@ test('fragment retains the attack and continuation, masking only excluded rhythm
     assert.equal(JSON.stringify(score), before)
     assert.throws(() => buildGuitarProSelection(alphaTab, score, 0, [2], false, undefined, {
         start: { measure: 2, beat: 0 }, end: { measure: 2, beat: 1 },
-    }), /original attack/)
+    }), /original attack in measure 1/)
+    assert.throws(() => buildGuitarProSelection(alphaTab, score, 0, [2], false), /original attack in measure 1/)
 })
 
 test('native playback range resolves inclusive beats using exclusive end tick', () => {
@@ -142,4 +143,32 @@ test('closing a Guitar Pro preview clears the fragment-preview state', () => {
     editor.dismissGuitarProPreview()
     assert.equal(editor.guitarProFragmentPreview, false)
     assert.equal(editor.guitarProHasHighlight, false)
+})
+
+test('selected grace notes retain their original notation and excluded ornaments add no rests', () => {
+    const beats = [
+        { duration: 16, graceType: 2, notes: [{ fret: 7, isHammerPullOrigin: true }] },
+        { duration: 4, graceType: 0, notes: [{ fret: 8, isHammerPullDestination: true }] },
+        { duration: 4, notes: [{ fret: 10 }] },
+        { duration: 16, graceType: 2, notes: [{ fret: 10 }] },
+        { duration: 4, notes: [{ fret: 12 }] },
+    ]
+    const score = { tempo: 100, masterBars: [{}], tracks: [{ staves: [{ bars: [
+        { voices: [{ beats }, { beats: [{ isEmpty: true, notes: [] }] }] },
+    ] }] }] }
+    const alphaTab = { model: { JsonConverter: { scoreToJson: JSON.stringify, jsonToScore: JSON.parse } } }
+    const before = JSON.stringify(score)
+    const range = { start: { measure: 1, beat: 0 }, end: { measure: 1, beat: 2 } }
+    const selected = buildGuitarProSelection(alphaTab, score, 0, [1], false, undefined, range)
+    const result = selected.tracks[0].staves[0].bars[0].voices
+    assert.equal(result[0].beats[0].graceType, 2)
+    assert.equal(result[0].beats[0].notes[0].isHammerPullOrigin, true)
+    assert.equal(result[0].beats[1].notes[0].isHammerPullDestination, true)
+    assert.equal(result[0].beats.length, 4)
+    assert.deepEqual(result[0].beats[3], { duration: 4, notes: [], isEmpty: false })
+    assert.deepEqual(result[1].beats, [{ isEmpty: true, notes: [] }])
+    assert.equal(JSON.stringify(score), before)
+    assert.throws(() => buildGuitarProSelection(alphaTab, score, 0, [1], false, undefined, {
+        start: { measure: 1, beat: 0 }, end: { measure: 1, beat: 0 },
+    }), /include the following main note/)
 })
