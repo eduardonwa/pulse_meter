@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { parseGuitarProMeasures, guitarProSequence, buildGuitarProSelection, fragmentFromHighlight, fragmentMeasures, fragmentFromPlaybackRange } from '../../resources/js/metronome/alphatab/guitar-pro-selection.js'
 import { validateGuitarProFile, guitarProTracks, previewGuitarProTrack, resolveGuitarProFragment, guitarProPreviewMethods } from '../../resources/js/metronome/alphatab/guitar-pro-import.js'
 
 test('accepts supported Guitar Pro extensions and rejects invalid sizes or extensions', () => {
@@ -21,8 +22,6 @@ test('track preview retains original score and selects only the requested track 
     assert.throws(() => previewGuitarProTrack(api, score, 3))
 })
 
-
-import { parseGuitarProMeasures, guitarProSequence, buildGuitarProSelection } from '../../resources/js/metronome/alphatab/guitar-pro-selection.js'
 
 test('measure syntax preserves order, repetitions and ranges; blank means entire track', () => {
     assert.equal(parseGuitarProMeasures(' ', 50), null)
@@ -55,7 +54,6 @@ test('selection preserves source data and copies meter and tempo into gap measur
     assert.deepEqual(selected.tracks[0].staves[0].bars[1].voices[0].beats[0].notes, [])
 })
 
-import { fragmentFromHighlight, fragmentMeasures, fragmentFromPlaybackRange } from '../../resources/js/metronome/alphatab/guitar-pro-selection.js'
 
 test('native range endpoints normalize reverse drags and reject foreign beats', () => {
     const bars = [0, 1].map(index => {
@@ -140,8 +138,8 @@ test('preview and direct import share native fragment resolution', () => {
 test('closing a Guitar Pro preview clears the fragment-preview state', () => {
     const editor = guitarProPreviewMethods()
     editor.guitarProFragmentPreview = true
-    editor.guitarProHighlightedLabel = 'Selected fragment'
+    editor.guitarProHasHighlight = true
     editor.dismissGuitarProPreview()
     assert.equal(editor.guitarProFragmentPreview, false)
-    assert.equal(editor.guitarProHighlightedLabel, '')
+    assert.equal(editor.guitarProHasHighlight, false)
 })
