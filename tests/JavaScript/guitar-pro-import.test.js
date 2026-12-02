@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { validateGuitarProFile, guitarProTracks, previewGuitarProTrack } from '../../resources/js/metronome/alphatab/guitar-pro-import.js'
+import { validateGuitarProFile, guitarProTracks, previewGuitarProTrack, resolveGuitarProFragment, guitarProPreviewMethods } from '../../resources/js/metronome/alphatab/guitar-pro-import.js'
 
 test('accepts supported Guitar Pro extensions and rejects invalid sizes or extensions', () => {
     for (const name of ['song.gp', 'song.gp3', 'song.gp4', 'song.gp5', 'song.gpx', 'song.GP8']) {
@@ -117,4 +117,31 @@ test('native playback range resolves inclusive beats using exclusive end tick', 
     assert.deepEqual(calls, [[[2], 480], [[2], 1439]])
     api.playbackRange = null
     assert.equal(fragmentFromPlaybackRange(api, track, 2), null)
+})
+
+test('preview and direct import share native fragment resolution', () => {
+    const bar = { index: 0, voices: [] }
+    const voice = { bar, beats: [] }
+    voice.beats = [0, 1, 2].map(index => ({ index, voice }))
+    bar.voices.push(voice)
+    const track = { staves: [{ bars: [bar] }] }
+    const range = { start: { measure: 1, beat: 1 }, end: { measure: 1, beat: 2 } }
+    const api = { playbackRange: { startTick: 480, endTick: 1440 }, tickCache: {
+        findBeat: (_tracks, tick) => ({ currentBeat: voice.beats[tick < 960 ? 1 : 2] }),
+    } }
+    assert.deepEqual(resolveGuitarProFragment(api, track, 0, {
+        startBeat: voice.beats[1], endBeat: voice.beats[2],
+    }), range)
+    assert.deepEqual(resolveGuitarProFragment(api, track, 0, null), range)
+    assert.equal(resolveGuitarProFragment({ playbackRange: null }, track, 0, null), null)
+    assert.throws(() => resolveGuitarProFragment({ playbackRange: api.playbackRange }, track, 0, null), /active fragment/)
+})
+
+test('closing a Guitar Pro preview clears the fragment-preview state', () => {
+    const editor = guitarProPreviewMethods()
+    editor.guitarProFragmentPreview = true
+    editor.guitarProHighlightedLabel = 'Selected fragment'
+    editor.dismissGuitarProPreview()
+    assert.equal(editor.guitarProFragmentPreview, false)
+    assert.equal(editor.guitarProHighlightedLabel, '')
 })
