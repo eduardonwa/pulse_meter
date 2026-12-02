@@ -163,7 +163,7 @@
                 <div class="tab-editor__import-panel" x-show="guitarProOpen" x-cloak role="region" aria-label="Guitar Pro preview">
                     <div class="tab-editor__import-result">
                         <strong class="tab-editor__guitar-pro-title" x-text="guitarProTitle || 'Guitar Pro'"></strong>
-                        <p>Preview the entire track or selected measures, then import for playback.</p>
+                        <p>Preview the entire track, selected measures or a musical fragment, then import for playback.</p>
                         <p x-show="guitarProLoading" role="status">Loading Guitar Pro file…</p>
                         <p x-show="guitarProError" x-text="guitarProError" role="alert"></p>
                         <label class="tab-editor__field" x-show="guitarProTracks.length">
@@ -181,8 +181,11 @@
                             <input type="text" class="tab-editor__measure-selection" :value="guitarProMeasures" @input="updateGuitarProMeasures($event.target.value)" placeholder="e.g. 4-10, 15, 2" maxlength="4000">
                             <small>Leave empty to import the entire track. <span x-text="guitarProMeasureCount"></span> measures available.</small>
                         </label>
+                        <button class="button" data-type="outline" type="button" :disabled="!guitarProReady" @click="startGuitarProFragment()">Select fragment on score</button>
+                        <p x-show="guitarProFragmentMode">Drag across the original score to keep a range of rhythmic positions. Unselected positions in the boundary measures become rests. To adjust after previewing, select fragment again.</p>
+                        <p x-show="guitarProFragmentLabel" x-text="guitarProFragmentLabel" role="status"></p>
                         <label>
-                            <input type="checkbox" :checked="guitarProInsertRests" @change="toggleGuitarProRests($event.target.checked)" :disabled="!guitarProMeasures.trim() || !guitarProReady">
+                            <input type="checkbox" :checked="guitarProInsertRests" @change="toggleGuitarProRests($event.target.checked)" :disabled="!guitarProMeasures.trim() || !guitarProReady || Boolean(guitarProFragmentLabel)">
                             Insert a rest measure between non-consecutive measures
                         </label>
                         <button class="button" style="border: 1px solid hsl(var(--neutral-500));" data-type="outline" type="button" :disabled="!guitarProReady" @click="applyGuitarProSelection()">Preview selection</button>
@@ -193,7 +196,7 @@
                         <button class="button" data-type="outline" type="button" @click="stopGuitarProPreview()">Stop</button>
                         <button class="button" data-type="outline" type="button" @click="dismissGuitarProPreview()">Close preview</button>
                     </div>
-                    <div class="tab-editor__guitar-pro-preview" x-ref="guitarProPreview" wire:ignore></div>
+                    <div class="tab-editor__guitar-pro-preview" x-ref="guitarProPreview" style="position: relative;" wire:ignore></div>
                 </div>
                 <div class="tab-editor__import-panel" x-show="prototypeMusicXmlFullSource" x-cloak role="region" aria-label="MusicXML import result">
                     <div class="tab-editor__import-result">
