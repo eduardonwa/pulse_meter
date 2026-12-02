@@ -116,31 +116,39 @@
 
     &__guitar-pro-header {
         display: grid;
+        justify-items: center;
         gap: $size-2;
         padding: $size-2 $size-4;
         background: hsl(var(--neutral-200));
         border-block-end: 1px solid hsl(var(--neutral-800) / .15);
         p { margin: 0; }
-        small { font-size: 12px; }
+        small {
+            font-size: 12px;
+            text-align: center;
+        }
     }
 
     &__guitar-pro-heading {
         display: flex;
         flex-wrap: wrap;
+        justify-content: center;
         align-items: center;
         gap: $size-2;
+        max-width: 100%;
+        text-align: center;
+        overflow-wrap: anywhere;
     }
 
     &__guitar-pro-fields {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: flex-end;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: min(100%, 33rem);
         gap: $size-3;
 
         > .tab-editor__field {
             display: grid;
             gap: $size-1;
-            width: min(100%, 16rem);
+            width: 100%;
             min-width: 0;
             padding: 0;
 
@@ -151,12 +159,25 @@
         }
     }
 
+    &__guitar-pro-options {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+        gap: $size-2 $size-3;
+        max-width: 100%;
+    }
+
     &__guitar-pro-rests {
         display: flex;
         align-items: center;
         gap: $size-1;
-        min-height: 38px;
+        min-width: 0;
         font-size: 13px;
+
+        > input {
+            flex-shrink: 0;
+        }
     }
 
     &__guitar-pro-scroll {
