@@ -66,12 +66,13 @@ export function guitarProPreviewMethods() {
         previewGuitarProFragment() {
             if (!highlighted || !this.guitarProReady || previewScore !== score) return
             const old = fragment
+            const label = this.guitarProHighlightedLabel
             fragment = highlighted
             if (!this.applyGuitarProSelection()) {
                 fragment = old
                 return
             }
-            this.guitarProFragmentLabel = this.guitarProHighlightedLabel || ('Measures ' + fragment.start.measure + '–' + fragment.end.measure)
+            this.guitarProFragmentLabel = label || ('Measures ' + fragment.start.measure + '–' + fragment.end.measure)
             this.guitarProMeasures = fragmentMeasures(fragment).join(',')
             this.guitarProInsertRests = false
             highlighted = null
