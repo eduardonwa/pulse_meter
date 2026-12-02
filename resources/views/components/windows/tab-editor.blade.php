@@ -589,7 +589,7 @@
                 <div class="tab-editor__guitar-pro-heading">
                     <strong class="tab-editor__guitar-pro-title" x-text="guitarProTitle || 'Guitar Pro'"></strong>
                     <p x-show="guitarProLoading" role="status">Loading Guitar Pro file…</p>
-                    <p x-show="guitarProError" x-text="guitarProError" role="alert"></p>
+                    <p class="warning" x-show="guitarProError" x-text="guitarProError" role="alert"></p>
                 </div>
                 <div class="tab-editor__guitar-pro-fields" x-show="guitarProTracks.length">
                     <label class="tab-editor__field">
