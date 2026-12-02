@@ -106,10 +106,30 @@ export function buildGuitarProSelection(alphaTab, score, trackIndex, measures, i
                     }
                     const sourceBeat = score.tracks[trackIndex]?.staves?.[staffIndex]?.bars?.[entry.source - 1]?.voices?.[voiceIndex]?.beats?.[beatIndex]
                     for (const [noteIndex, note] of (get(beat, 'notes') ?? []).entries()) {
-                        if (fragment && get(note, 'isTieDestination')) {
-                            const origin = sourceBeat?.notes?.[noteIndex]?.tieOrigin?.beat
-                            if (!origin || !containsFragment(fragment, { measure: origin.voice.bar.index + 1, beat: origin.index })) {
-                                throw new Error('Include the original attack of the tied note, or start after the tie.')
+                        if (get(note, 'isTieDestination')) {
+                            const sourceNote = sourceBeat?.notes?.[noteIndex]
+                            const origin = sourceNote?.tieOrigin?.beat
+                            const originMeasure = origin?.voice?.bar?.index + 1
+                            // A tie can only refer to a preceding retained beat in the
+                            // same contiguous run of source measures.
+                            let runStart = index
+                            while (runStart > 0 && !sequence[runStart - 1].rest &&
+                                sequence[runStart - 1].source + 1 === sequence[runStart].source) runStart--
+                            const hasOrigin = origin && (fragment
+                                ? containsFragment(fragment, { measure: originMeasure, beat: origin.index })
+                                : originMeasure >= sequence[runStart].source && originMeasure <= entry.source)
+                            if (!hasOrigin) {
+                                // Follow chained ties to the actual attack for useful guidance.
+                                let attack = sourceNote?.tieOrigin
+                                const seen = new Set()
+                                while (attack?.tieOrigin && !seen.has(attack)) {
+                                    seen.add(attack)
+                                    attack = attack.tieOrigin
+                                }
+                                const attackMeasure = attack?.beat?.voice?.bar?.index + 1
+                                const location = Number.isFinite(attackMeasure) ? ' in measure ' + attackMeasure : ''
+                                const fret = Number.isInteger(attack?.fret) ? ' (fret ' + attack.fret + ')' : ''
+                                throw new Error('A tied note in measure ' + entry.source + ' continues a note outside your selection. Select from the original attack' + location + fret + ', or start after the tie.')
                             }
                         }
                         if (fragment && comparePositions(position, fragment.start) === 0) {
@@ -120,7 +140,6 @@ export function buildGuitarProSelection(alphaTab, score, trackIndex, measures, i
                             if ([1, 2].includes(get(note, 'slideOutType'))) set(note, 'slideOutType', 0)
                         }
                         if (!fragment && !incoming && beatIndex === 0) {
-                            set(note, 'isTieDestination', false)
                             set(note, 'isHammerPullDestination', false)
                         }
                         if (!outgoing && beatIndex === beats.length - 1) {
@@ -176,8 +195,16 @@ function validateFragment(track, fragment) {
         if (bar.voices.slice(1).some(voice => voice.beats.some(beat => beat.notes?.length))) {
             throw new Error('Measure ' + measure + ' contains notes in a secondary voice; fragment import does not yet support polyphonic voices.')
         }
-        if (bar.voices[0].beats.some((beat, index) => beat.graceType && containsFragment(fragment, { measure, beat: index }))) {
-            throw new Error('The selected fragment contains grace notes in measure ' + measure + '; fragment import does not yet support them.')
+        // Grace notes inside the fragment remain native AlphaTab beats.
+        // Only reject a boundary that leaves a selected ornament without its principal beat.
+        const beats = bar.voices[0].beats
+        for (let index = 0; index < beats.length; index++) {
+            if (!beats[index].graceType || !containsFragment(fragment, { measure, beat: index })) continue
+            let principal = index + 1
+            while (principal < beats.length && beats[principal].graceType) principal++
+            if (principal >= beats.length || !containsFragment(fragment, { measure, beat: principal })) {
+                throw new Error('The selection ends on a grace note in measure ' + measure + '. Extend it to include the following main note.')
+            }
         }
     }
     for (const p of [fragment.start, fragment.end]) {
