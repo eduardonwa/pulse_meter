@@ -62,8 +62,11 @@ export function guitarProPreviewMethods() {
             if (!surface) return null
             const rect = surface.getBoundingClientRect()
             const beat = api.boundsLookup.getBeatAtPos(event.clientX - rect.left, event.clientY - rect.top)
-            if (!beat || beat.voice.index !== 0 || beat.voice.bar.staff.index !== 0) return null
-            return { measure: beat.voice.bar.index + 1, beat: beat.index }
+            if (!beat) return null
+            const bar = beat.voice?.bar
+            const staff = score.tracks[state.guitarProTrack]?.staves?.[0]
+            if (!bar || staff?.bars[bar.index]?.voices[0] !== beat.voice) return null
+            return { measure: bar.index + 1, beat: beat.index }
         }
         const highlight = () => {
             clear()
@@ -102,12 +105,15 @@ export function guitarProPreviewMethods() {
             } catch (error) { state.guitarProError = error.message }
         }
         const down = event => {
-            if (!state.guitarProFragmentMode || event.button !== 0 || event.pointerType !== 'mouse') return
+            if (!state.guitarProFragmentMode || event.button !== 0 || (event.pointerType && event.pointerType !== 'mouse')) return
             const position = hit(event)
-            if (!position) return
+            if (!position) {
+                state.guitarProError = 'No rhythmic position found. Click directly on a note or rest in the original score.'
+                return
+            }
             api.stop()
             anchor = position
-            host.setPointerCapture(event.pointerId)
+            host.setPointerCapture?.(event.pointerId)
             event.preventDefault()
             event.stopPropagation()
             select(position)
@@ -123,7 +129,7 @@ export function guitarProPreviewMethods() {
             if (!anchor) return
             if (event.type === 'pointerup') move(event)
             anchor = null
-            if (host.hasPointerCapture(event.pointerId)) host.releasePointerCapture(event.pointerId)
+            if (host.hasPointerCapture?.(event.pointerId)) host.releasePointerCapture(event.pointerId)
         }
         host.addEventListener('pointerdown', down, true)
         host.addEventListener('pointermove', move, true)
@@ -152,6 +158,7 @@ export function guitarProPreviewMethods() {
             this.clearGuitarProFragment()
             this.guitarProFragmentMode = true
             this.updateGuitarProMeasures('')
+            this.guitarProError = ''
         },
         guitarProOpen: false,
         guitarProLoading: false,
@@ -214,9 +221,10 @@ export function guitarProPreviewMethods() {
                 if (request !== generation) return
                 guardRenderScroll(this.$refs.tabEditorDialog)
                 api = new alphaTab.AlphaTabApi(this.$refs.guitarProPreview, {
-                    core: { fontDirectory: '/font/' },
+                    core: { fontDirectory: '/font/', includeNoteBounds: true, enableLazyLoading: false },
                     player: {
                         playerMode: alphaTab.PlayerMode.EnabledSynthesizer,
+                        enableUserInteraction: false,
                         soundFont: '/soundfont/sonivox.sf2',
                         scrollMode: alphaTab.ScrollMode.Off,
                         scrollElement: this.$refs.tabEditorDialog,
