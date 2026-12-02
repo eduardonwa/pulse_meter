@@ -55,7 +55,7 @@ test('selection preserves source data and copies meter and tempo into gap measur
     assert.deepEqual(selected.tracks[0].staves[0].bars[1].voices[0].beats[0].notes, [])
 })
 
-import { fragmentFromHighlight, fragmentMeasures } from '../../resources/js/metronome/alphatab/guitar-pro-selection.js'
+import { fragmentFromHighlight, fragmentMeasures, fragmentFromPlaybackRange } from '../../resources/js/metronome/alphatab/guitar-pro-selection.js'
 
 test('native range endpoints normalize reverse drags and reject foreign beats', () => {
     const bars = [0, 1].map(index => {
@@ -92,4 +92,29 @@ test('fragment retains the attack and continuation, masking only excluded rhythm
     assert.throws(() => buildGuitarProSelection(alphaTab, score, 0, [2], false, undefined, {
         start: { measure: 2, beat: 0 }, end: { measure: 2, beat: 1 },
     }), /original attack/)
+})
+
+test('native playback range resolves inclusive beats using exclusive end tick', () => {
+    const bars = [0, 1].map(index => {
+        const bar = { index, voices: [] }
+        const voice = { bar, beats: [] }
+        voice.beats = [0, 1].map(index => ({ index, voice, id: 2 * bar.index + index }))
+        bar.voices.push(voice)
+        return bar
+    })
+    const track = { staves: [{ bars }] }
+    const calls = []
+    const api = {
+        playbackRange: { startTick: 480, endTick: 1440 },
+        tickCache: { findBeat(tracks, tick) {
+            calls.push([Array.from(tracks), tick])
+            return { currentBeat: tick < 960 ? bars[0].voices[0].beats[1] : bars[1].voices[0].beats[0] }
+        } },
+    }
+    assert.deepEqual(fragmentFromPlaybackRange(api, track, 2), {
+        start: { measure: 1, beat: 1 }, end: { measure: 2, beat: 0 },
+    })
+    assert.deepEqual(calls, [[[2], 480], [[2], 1439]])
+    api.playbackRange = null
+    assert.equal(fragmentFromPlaybackRange(api, track, 2), null)
 })
