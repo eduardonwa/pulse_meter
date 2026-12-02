@@ -1,4 +1,4 @@
-import { parseGuitarProMeasures, buildGuitarProSelection, fragmentFromHighlight, fragmentMeasures } from './guitar-pro-selection.js'
+import { parseGuitarProMeasures, buildGuitarProSelection, fragmentFromHighlight, fragmentMeasures, fragmentFromPlaybackRange } from './guitar-pro-selection.js'
 import { fixAlphaTabMidiInfoGetter } from './fix-midi-info-getter.js'
 import { installMidiReloadListener } from './midi-reload.js'
 
@@ -127,6 +127,11 @@ export function guitarProPreviewMethods() {
                     nativeHighlight = event?.startBeat && event?.endBeat ? event : null
                     this.guitarProHighlightedLabel = nativeHighlight ? 'Selected fragment' : ''
                 })
+                api.playbackRangeChanged?.on(args => {
+                    if (request !== generation) return
+                    if (!args.playbackRange) nativeHighlight = null
+                    this.guitarProHighlightedLabel = args.playbackRange || nativeHighlight ? 'Selected fragment' : ''
+                })
                 api.playerReady.on(() => {
                     if (request !== generation) return
                     this.guitarProReady = true
@@ -226,12 +231,12 @@ export function guitarProPreviewMethods() {
             try {
                 let measures = parseGuitarProMeasures(this.guitarProMeasures, this.guitarProMeasureCount)
                 let fragment = null
-                if (!measures && previewScore === score && nativeHighlight) {
-                    fragment = fragmentFromHighlight(score.tracks[this.guitarProTrack], nativeHighlight)
-                    if (!fragment) throw new Error('Unable to identify highlighted beats in this track.')
+                if (!measures && previewScore === score && (nativeHighlight || api.playbackRange)) {
+                    const track = score.tracks[this.guitarProTrack]
+                    fragment = fragmentFromHighlight(track, nativeHighlight)
+                        ?? fragmentFromPlaybackRange(api, track, this.guitarProTrack)
+                    if (!fragment) throw new Error('Unable to identify the active fragment in this track. Re-select the notes.')
                     measures = fragmentMeasures(fragment)
-                } else if (!measures && previewScore === score && api.playbackRange) {
-                    throw new Error('A playback range is active but its beat endpoints were not received. Re-select the fragment.')
                 }
                 // Full tracks retain the original repeat map; explicit selections
                 // already have a single track and a linear measure sequence.
@@ -273,6 +278,14 @@ export function guitarProPreviewMethods() {
         },
         playGuitarProPreview() {
             if (!api || !score || !this.guitarProReady) return
+            // Native selection already sets the playback range; do not rebuild it.
+            if (!this.guitarProMeasures.trim() && previewScore === score && api.playbackRange) {
+                releaseScrollGuard()
+                api.changeTrackMute(score.tracks, true)
+                api.changeTrackMute([score.tracks[this.guitarProTrack]], false)
+                api.play()
+                return
+            }
             if (!this.applyGuitarProSelection()) return
             if (!this.guitarProReady) {
                 playWhenReady = true
