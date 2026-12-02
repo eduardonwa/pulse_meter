@@ -106,6 +106,144 @@
         .reasoning { font-weight: 400; }
     }
 
+    &__guitar-pro-view {
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+        height: 100%;
+        min-height: 0;
+        min-width: 0;
+    }
+
+    &__guitar-pro-header {
+        display: grid;
+        justify-items: center;
+        gap: $size-2;
+        padding: $size-2 $size-4;
+        background: hsl(var(--neutral-200));
+        border-block-end: 1px solid hsl(var(--neutral-800) / .15);
+        p { margin: 0; }
+        small {
+            font-size: 12px;
+            text-align: center;
+        }
+    }
+
+    &__guitar-pro-heading {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+        gap: $size-2;
+        max-width: 100%;
+        text-align: center;
+        overflow-wrap: anywhere;
+    }
+
+    &__guitar-pro-fields {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: min(100%, 33rem);
+        gap: $size-3;
+
+        > .tab-editor__field {
+            display: grid;
+            gap: $size-1;
+            width: 100%;
+            min-width: 0;
+            padding: 0;
+
+            > input, > select {
+                width: 100%;
+                min-width: 0;
+            }
+        }
+    }
+
+    &__guitar-pro-options {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+        gap: $size-2 $size-3;
+        max-width: 100%;
+    }
+
+    &__guitar-pro-rests {
+        display: flex;
+        align-items: center;
+        gap: $size-1;
+        min-width: 0;
+        font-size: 13px;
+
+        > input {
+            flex-shrink: 0;
+        }
+    }
+
+    &__guitar-pro-scroll {
+        min-width: 0;
+        min-height: 0;
+        overflow: auto;
+        overflow-anchor: none;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        position: relative;
+    }
+
+    &__guitar-pro-toolbar {
+        position: sticky;
+        top: $size-2;
+        z-index: 30;
+        width: fit-content;
+        max-width: calc(100% - 1rem);
+        margin: $size-2 auto;
+        padding: $size-2;
+        flex-wrap: wrap;
+        border-radius: $border-radius-2;
+        background: hsl(var(--neutral-800));
+        color: hsl(var(--neutral-100));
+
+        > .button[data-type] {
+            align-items: center;
+            gap: $size-1;
+
+            svg {
+                width: 16px;
+                height: 16px;
+                flex-shrink: 0;
+            }
+
+            color: hsl(var(--neutral-100));
+            background: transparent;
+            border: 1px solid hsl(var(--neutral-100) / .25);
+
+            &:is(:hover, :focus):not(:disabled) {
+                color: hsl(var(--neutral-100));
+                background: hsl(var(--neutral-100) / .12);
+            }
+
+            &.is-active:not(:disabled) {
+                background: hsl(var(--neutral-100));
+                color: hsl(var(--neutral-800));
+            }
+
+            &:focus-visible {
+                outline: 2px solid hsl(var(--neutral-100));
+                outline-offset: 2px;
+            }
+
+            &:disabled {
+                opacity: .5;
+                cursor: not-allowed;
+            }
+        }
+    }
+
+    &__guitar-pro-preview {
+        min-width: 0;
+        width: 100%;
+    }
+
     &__guitar-pro-title {
         font-weight: 700;
     }

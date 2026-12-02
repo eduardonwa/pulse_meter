@@ -293,10 +293,14 @@
     
     overflow: auto;
 
-    // The import preview grows asynchronously as AlphaTab renders systems.
-    // Do not let browser scroll anchoring follow the content below it.
-    &:has(.tab-editor__import-panel[aria-label="Guitar Pro preview"]:not([style*="display: none"])) {
-        overflow-anchor: none;
+    // Only the Guitar Pro score viewport scrolls in import mode.
+    &.is-guitar-pro-import {
+        overflow: hidden;
+
+        .tab-editor {
+            height: 100%;
+            min-height: 0;
+        }
     }
     
     .tab-editor { min-height: 100dvh; }
