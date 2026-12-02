@@ -179,17 +179,17 @@
                         <label class="tab-editor__field">
                             <span>Measures</span>
                             <input type="text" class="tab-editor__measure-selection" :value="guitarProMeasures" @input="updateGuitarProMeasures($event.target.value)" placeholder="e.g. 4-10, 15, 2" maxlength="4000">
-                            <small>Leave empty to import the entire track. <span x-text="guitarProMeasureCount"></span> measures available.</small>
+                            <small>Leave empty to import the entire track or the highlighted fragment. <span x-text="guitarProMeasureCount"></span> measures available.</small>
                         </label>
                         <label>
                             <input type="checkbox" :checked="guitarProInsertRests" @change="toggleGuitarProRests($event.target.checked)" :disabled="!guitarProMeasures.trim() || !guitarProReady">
                             Insert a rest measure between non-consecutive measures
                         </label>
-                        <button class="button" style="border: 1px solid hsl(var(--neutral-500));" data-type="outline" type="button" :disabled="!guitarProReady" @click="applyGuitarProSelection()">Preview selection</button>
+                        <button class="button" style="border: 1px solid hsl(var(--neutral-500));" data-type="outline" type="button" :disabled="!guitarProReady" @click="previewGuitarProSelection()" x-text="guitarProFragmentPreview ? 'Back to full track' : 'Preview selection'">Preview selection</button>
                     </div>
                     <div class="tab-editor__import-actions">
                         <button class="button" data-type="primary" type="button" :disabled="!guitarProReady" @click="playGuitarProPreview()">Play selection</button>
-                        <button class="button" data-type="primary" type="button" :disabled="!guitarProReady" @click="importGuitarProForPlayback()" x-text="!guitarProMeasures.trim() && guitarProHighlightedLabel ? 'Import selection' : 'Import for playback'">Import for playback</button>
+                        <button class="button" data-type="primary" type="button" :disabled="!guitarProReady" @click="importGuitarProForPlayback()" x-text="!guitarProMeasures.trim() && (guitarProHighlightedLabel || guitarProFragmentPreview) ? 'Import selection' : 'Import for playback'">Import for playback</button>
                         <button class="button" data-type="outline" type="button" @click="stopGuitarProPreview()">Stop</button>
                         <button class="button" data-type="outline" type="button" @click="dismissGuitarProPreview()">Close preview</button>
                     </div>
