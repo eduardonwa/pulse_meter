@@ -181,7 +181,7 @@
                             <input type="text" class="tab-editor__measure-selection" :value="guitarProMeasures" @input="updateGuitarProMeasures($event.target.value)" placeholder="e.g. 4-10, 15, 2" maxlength="4000">
                             <small>Leave empty to import the entire track. <span x-text="guitarProMeasureCount"></span> measures available.</small>
                         </label>
-                        <p>Drag across the original score as usual, then click Preview fragment to preserve only the highlighted rhythmic positions. Other positions in the boundary measures become rests.</p>
+                        <p>Drag across the original score, then click Import selection. Unselected rhythmic positions in the boundary measures become rests.</p>
                         <button class="button" data-type="outline" type="button" :disabled="!guitarProReady || !guitarProHighlightedLabel" @click="previewGuitarProFragment()">Preview fragment</button>
                         <p x-show="guitarProHighlightedLabel" x-text="guitarProHighlightedLabel" role="status"></p>
                         <p x-show="guitarProFragmentLabel" role="status">Fragment: <span x-text="guitarProFragmentLabel"></span></p>
