@@ -40,6 +40,7 @@ export function guitarProPreviewMethods() {
     let releaseScrollGuard = () => {}
     let finishScrollGuard = () => {}
     let nativeHighlight = null
+    let editorScrollTop = 0
 
     // Keep the dialog at its pre-render position while the score grows.
     // Release immediately on deliberate navigation, so loading never traps scrolling.
@@ -114,7 +115,9 @@ export function guitarProPreviewMethods() {
         guitarProMeasures: '',
         guitarProInsertRests: false,
         dismissGuitarProPreview() {
+            const wasOpen = this.guitarProOpen
             generation++
+            const request = generation
             this.guitarProFragmentPreview = false
             nativeHighlight = null
             this.guitarProHasHighlight = false
@@ -133,12 +136,20 @@ export function guitarProPreviewMethods() {
             this.guitarProMeasures = ''
             this.guitarProInsertRests = false
             this.guitarProError = ''
+            if (wasOpen && this.$refs?.tabEditorDialog) {
+                this.$nextTick(() => {
+                    if (request === generation && !this.guitarProOpen) {
+                        this.$refs.tabEditorDialog.scrollTop = editorScrollTop
+                    }
+                })
+            }
         },
         async importGuitarPro(event) {
             const file = event.target.files?.[0]
             event.target.value = ''
             if (!file) return
             this.dismissGuitarProPreview()
+            editorScrollTop = this.$refs.tabEditorDialog.scrollTop
             this.dismissPrototypeMusicXml()
             this.stopPrototypePlayback()
             const request = generation
@@ -161,14 +172,15 @@ export function guitarProPreviewMethods() {
                 this.guitarProInsertRests = false
                 await this.$nextTick()
                 if (request !== generation) return
-                guardRenderScroll(this.$refs.tabEditorDialog)
+                this.$refs.guitarProScroll.scrollTop = 0
+                guardRenderScroll(this.$refs.guitarProScroll)
                 api = new alphaTab.AlphaTabApi(this.$refs.guitarProPreview, {
                     core: { fontDirectory: '/font/' },
                     player: {
                         playerMode: alphaTab.PlayerMode.EnabledSynthesizer,
                         soundFont: '/soundfont/sonivox.sf2',
                         scrollMode: alphaTab.ScrollMode.Off,
-                        scrollElement: this.$refs.tabEditorDialog,
+                        scrollElement: this.$refs.guitarProScroll,
                     },
                 })
                 installMidiReloadListener(api)
@@ -272,7 +284,7 @@ export function guitarProPreviewMethods() {
                 }
                 const next = measures ? buildGuitarProSelection(alphaTab, score, this.guitarProTrack, measures, fragment ? false : this.guitarProInsertRests, api.settings, fragment) : score
                 // Capture the viewport before stop/range clearing can move the cursor.
-                guardRenderScroll(this.$refs.tabEditorDialog)
+                guardRenderScroll(this.$refs.guitarProScroll)
                 api.stop()
                 api.playbackRange = null
                 api.clearPlaybackRangeHighlight()
@@ -335,7 +347,7 @@ export function guitarProPreviewMethods() {
                 if ([2, 4, 8, 16].includes(first?.timeSignatureDenominator)) this.stepForm.time_signature_denominator = first.timeSignatureDenominator
                 this.prototypeMessageType = 'success'
                 this.prototypeMessage = 'Guitar Pro score imported for playback only. Save to keep it in your routine.'
-                this.renderPrototypeFullScore()
+                this.$nextTick(() => this.renderPrototypeFullScore())
             } catch (error) {
                 this.guitarProError = error?.message || 'Unable to prepare Guitar Pro selection.'
             }
