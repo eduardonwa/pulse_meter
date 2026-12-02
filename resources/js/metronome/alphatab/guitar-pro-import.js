@@ -18,6 +18,15 @@ export function previewGuitarProTrack(api, score, index) {
     api.renderScore(score, [index])
 }
 
+// Resolve the same native range for direct import and the rendered preview.
+export function resolveGuitarProFragment(api, track, trackIndex, highlight) {
+    if (!highlight && !api.playbackRange) return null
+    const fragment = fragmentFromHighlight(track, highlight)
+        ?? fragmentFromPlaybackRange(api, track, trackIndex)
+    if (!fragment) throw new Error('Unable to identify the active fragment in this track. Re-select the notes.')
+    return fragment
+}
+
 export function guitarProPreviewMethods() {
     // Keep native model and API outside Alpine's reactive proxy.
     let score = null
@@ -54,6 +63,7 @@ export function guitarProPreviewMethods() {
     }
     return {
         guitarProHighlightedLabel: '',
+        guitarProFragmentPreview: false,
         guitarProOpen: false,
         guitarProLoading: false,
         guitarProReady: false,
@@ -66,6 +76,7 @@ export function guitarProPreviewMethods() {
         guitarProInsertRests: false,
         dismissGuitarProPreview() {
             generation++
+            this.guitarProFragmentPreview = false
             nativeHighlight = null
             this.guitarProHighlightedLabel = ''
             releaseScrollGuard()
@@ -177,10 +188,12 @@ export function guitarProPreviewMethods() {
             if (!api || !score) return
             nativeHighlight = null
             this.guitarProHighlightedLabel = ''
+            this.guitarProFragmentPreview = false
             this.guitarProTrack = Number(value)
             this.applyGuitarProSelection()
         },
         updateGuitarProMeasures(value) {
+            this.guitarProFragmentPreview = false
             this.guitarProMeasures = value
             restoreFullWhenReady = false
             if (value.trim()) return
@@ -198,16 +211,30 @@ export function guitarProPreviewMethods() {
             playWhenReady = false
             this.applyGuitarProSelection()
         },
-        applyGuitarProSelection() {
+        previewGuitarProSelection() {
             if (!api || !score || !this.guitarProReady) return false
             try {
-                const measures = parseGuitarProMeasures(this.guitarProMeasures, this.guitarProMeasureCount)
-                const key = this.guitarProTrack + ':' + (measures ? measures.join(',') + ':' + this.guitarProInsertRests : 'full')
+                // The existing button returns to the full score after fragment preview.
+                if (this.guitarProFragmentPreview) return this.applyGuitarProSelection()
+                const fragment = !this.guitarProMeasures.trim() && previewScore === score
+                    ? resolveGuitarProFragment(api, score.tracks[this.guitarProTrack], this.guitarProTrack, nativeHighlight)
+                    : null
+                return this.applyGuitarProSelection(fragment)
+            } catch (error) {
+                this.guitarProError = error.message
+                return false
+            }
+        },
+        applyGuitarProSelection(fragment = null) {
+            if (!api || !score || !this.guitarProReady) return false
+            try {
+                const measures = fragment ? fragmentMeasures(fragment) : parseGuitarProMeasures(this.guitarProMeasures, this.guitarProMeasureCount)
+                const key = this.guitarProTrack + ':' + (fragment ? 'fragment:' + JSON.stringify(fragment) : measures ? measures.join(',') + ':' + this.guitarProInsertRests : 'full')
                 if (key === previewKey) {
                     this.guitarProError = ''
                     return true
                 }
-                const next = measures ? buildGuitarProSelection(alphaTab, score, this.guitarProTrack, measures, this.guitarProInsertRests, api.settings) : score
+                const next = measures ? buildGuitarProSelection(alphaTab, score, this.guitarProTrack, measures, fragment ? false : this.guitarProInsertRests, api.settings, fragment) : score
                 api.stop()
                 api.playbackRange = null
                 api.clearPlaybackRangeHighlight()
@@ -218,6 +245,7 @@ export function guitarProPreviewMethods() {
                 previewGuitarProTrack(api, next, measures ? 0 : this.guitarProTrack)
                 previewScore = next
                 previewKey = key
+                this.guitarProFragmentPreview = Boolean(fragment)
                 this.guitarProError = ''
                 return true
             } catch (error) {
@@ -230,22 +258,20 @@ export function guitarProPreviewMethods() {
             if (!this.guitarProReady || !score || !api) return
             try {
                 let measures = parseGuitarProMeasures(this.guitarProMeasures, this.guitarProMeasureCount)
-                let fragment = null
-                if (!measures && previewScore === score && (nativeHighlight || api.playbackRange)) {
-                    const track = score.tracks[this.guitarProTrack]
-                    fragment = fragmentFromHighlight(track, nativeHighlight)
-                        ?? fragmentFromPlaybackRange(api, track, this.guitarProTrack)
-                    if (!fragment) throw new Error('Unable to identify the active fragment in this track. Re-select the notes.')
-                    measures = fragmentMeasures(fragment)
-                }
+                // Reuse the exact rendered fragment, even after AlphaTab clears its native range.
+                const previewedFragment = !measures && this.guitarProFragmentPreview && previewScore !== score
+                const fragment = !measures && previewScore === score
+                    ? resolveGuitarProFragment(api, score.tracks[this.guitarProTrack], this.guitarProTrack, nativeHighlight)
+                    : null
+                if (fragment) measures = fragmentMeasures(fragment)
                 // Full tracks retain the original repeat map; explicit selections
                 // already have a single track and a linear measure sequence.
                 const converter = alphaTab.model.JsonConverter
-                const native = measures
+                const native = previewedFragment ? previewScore : measures
                     ? buildGuitarProSelection(alphaTab, score, this.guitarProTrack, measures, this.guitarProInsertRests, api.settings, fragment)
                     : score
                 const data = JSON.parse(converter.scoreToJson(native))
-                if (!measures) {
+                if (!measures && !previewedFragment) {
                     const tracksKey = Object.keys(data).find(k => k.toLowerCase() === 'tracks')
                     data[tracksKey] = [data[tracksKey][this.guitarProTrack]]
                 }
@@ -286,7 +312,7 @@ export function guitarProPreviewMethods() {
                 api.play()
                 return
             }
-            if (!this.applyGuitarProSelection()) return
+            if (!this.guitarProFragmentPreview && !this.applyGuitarProSelection()) return
             if (!this.guitarProReady) {
                 playWhenReady = true
                 return
