@@ -157,6 +157,12 @@ export function alphaTabExerciseControls() {
             const isActive =
                 Number(event.detail?.index) === Number(index)
 
+            // Inline exercise lists expand the active score without opening a modal.
+            if (!this.$refs?.exerciseViewDialog) {
+                this.detailsOpen = isActive && Boolean(hasPattern)
+                return
+            }
+
             if (!isActive) return
 
             if (resumeViewerOnNextExercise) {
