@@ -1,4 +1,4 @@
-import { parseGuitarProMeasures, buildGuitarProSelection } from './guitar-pro-selection.js'
+import { parseGuitarProMeasures, buildGuitarProSelection, fragmentFromHighlight, fragmentMeasures } from './guitar-pro-selection.js'
 import { fixAlphaTabMidiInfoGetter } from './fix-midi-info-getter.js'
 import { installMidiReloadListener } from './midi-reload.js'
 
@@ -29,6 +29,9 @@ export function guitarProPreviewMethods() {
     let playWhenReady = false
     let restoreFullWhenReady = false
     let releaseScrollGuard = () => {}
+    let highlighted = null
+    let fragment = null
+    let ignoreHighlight = false
 
     // Keep the dialog at its pre-render position while the score grows.
     // Release immediately on deliberate navigation, so loading never traps scrolling.
@@ -52,6 +55,28 @@ export function guitarProPreviewMethods() {
         releaseScrollGuard = release
     }
     return {
+        guitarProHighlightedLabel: '',
+        guitarProFragmentLabel: '',
+        clearGuitarProFragment() {
+            highlighted = null
+            fragment = null
+            this.guitarProHighlightedLabel = ''
+            this.guitarProFragmentLabel = ''
+        },
+        previewGuitarProFragment() {
+            if (!highlighted || !this.guitarProReady || previewScore !== score) return
+            const old = fragment
+            fragment = highlighted
+            if (!this.applyGuitarProSelection()) {
+                fragment = old
+                return
+            }
+            this.guitarProFragmentLabel = this.guitarProHighlightedLabel || ('Measures ' + fragment.start.measure + '–' + fragment.end.measure)
+            this.guitarProMeasures = fragmentMeasures(fragment).join(',')
+            this.guitarProInsertRests = false
+            highlighted = null
+            this.guitarProHighlightedLabel = ''
+        },
         guitarProOpen: false,
         guitarProLoading: false,
         guitarProReady: false,
@@ -64,6 +89,7 @@ export function guitarProPreviewMethods() {
         guitarProInsertRests: false,
         dismissGuitarProPreview() {
             generation++
+            this.clearGuitarProFragment()
             releaseScrollGuard()
             playWhenReady = false
             restoreFullWhenReady = false
@@ -118,6 +144,11 @@ export function guitarProPreviewMethods() {
                     },
                 })
                 installMidiReloadListener(api)
+                api.playbackRangeHighlightChanged?.on(event => {
+                    if (request !== generation || ignoreHighlight || previewScore !== score) return
+                    highlighted = fragmentFromHighlight(score.tracks[this.guitarProTrack], event)
+                    this.guitarProHighlightedLabel = highlighted ? 'Measure ' + highlighted.start.measure + ':' + (highlighted.start.beat + 1) + ' – ' + highlighted.end.measure + ':' + (highlighted.end.beat + 1) : ''
+                })
                 api.playerReady.on(() => {
                     if (request !== generation) return
                     this.guitarProReady = true
@@ -161,10 +192,13 @@ export function guitarProPreviewMethods() {
         },
         selectGuitarProTrack(value) {
             if (!api || !score) return
+            if (fragment) this.guitarProMeasures = ''
+            this.clearGuitarProFragment()
             this.guitarProTrack = Number(value)
             this.applyGuitarProSelection()
         },
         updateGuitarProMeasures(value) {
+            this.clearGuitarProFragment()
             this.guitarProMeasures = value
             restoreFullWhenReady = false
             if (value.trim()) return
@@ -178,6 +212,7 @@ export function guitarProPreviewMethods() {
             this.applyGuitarProSelection()
         },
         toggleGuitarProRests(checked) {
+            this.clearGuitarProFragment()
             this.guitarProInsertRests = checked
             playWhenReady = false
             this.applyGuitarProSelection()
@@ -185,24 +220,29 @@ export function guitarProPreviewMethods() {
         applyGuitarProSelection() {
             if (!api || !score || !this.guitarProReady) return false
             try {
-                const measures = parseGuitarProMeasures(this.guitarProMeasures, this.guitarProMeasureCount)
-                const key = this.guitarProTrack + ':' + (measures ? measures.join(',') + ':' + this.guitarProInsertRests : 'full')
+                const measures = fragment ? fragmentMeasures(fragment) : parseGuitarProMeasures(this.guitarProMeasures, this.guitarProMeasureCount)
+                const key = this.guitarProTrack + ':' + (measures ? measures.join(',') + ':' + this.guitarProInsertRests + ':' + JSON.stringify(fragment) : 'full')
                 if (key === previewKey) {
                     this.guitarProError = ''
                     return true
                 }
-                const next = measures ? buildGuitarProSelection(alphaTab, score, this.guitarProTrack, measures, this.guitarProInsertRests, api.settings) : score
+                const next = measures ? buildGuitarProSelection(alphaTab, score, this.guitarProTrack, measures, fragment ? false : this.guitarProInsertRests, api.settings, fragment) : score
+                ignoreHighlight = true
                 api.stop()
                 api.playbackRange = null
                 api.clearPlaybackRangeHighlight()
+                ignoreHighlight = false
+                highlighted = null
+                this.guitarProHighlightedLabel = ''
                 guardRenderScroll(this.$refs.tabEditorDialog)
                 this.guitarProReady = false
-                previewGuitarProTrack(api, next, measures ? 0 : this.guitarProTrack)
                 previewScore = next
+                previewGuitarProTrack(api, next, measures ? 0 : this.guitarProTrack)
                 previewKey = key
                 this.guitarProError = ''
                 return true
             } catch (error) {
+                ignoreHighlight = false
                 releaseScrollGuard()
                 this.guitarProError = error.message
                 return false
@@ -211,12 +251,12 @@ export function guitarProPreviewMethods() {
         importGuitarProForPlayback() {
             if (!this.guitarProReady || !score || !api) return
             try {
-                const measures = parseGuitarProMeasures(this.guitarProMeasures, this.guitarProMeasureCount)
+                const measures = fragment ? fragmentMeasures(fragment) : parseGuitarProMeasures(this.guitarProMeasures, this.guitarProMeasureCount)
                 // Full tracks retain the original repeat map; explicit selections
                 // already have a single track and a linear measure sequence.
                 const converter = alphaTab.model.JsonConverter
                 const native = measures
-                    ? buildGuitarProSelection(alphaTab, score, this.guitarProTrack, measures, this.guitarProInsertRests, api.settings)
+                    ? buildGuitarProSelection(alphaTab, score, this.guitarProTrack, measures, fragment ? false : this.guitarProInsertRests, api.settings, fragment)
                     : score
                 const data = JSON.parse(converter.scoreToJson(native))
                 if (!measures) {
