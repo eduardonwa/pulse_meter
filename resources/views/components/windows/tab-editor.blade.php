@@ -189,7 +189,7 @@
                     </div>
                     <div class="tab-editor__import-actions">
                         <button class="button" data-type="primary" type="button" :disabled="!guitarProReady" @click="playGuitarProPreview()">Play selection</button>
-                        <button class="button" data-type="primary" type="button" :disabled="!guitarProReady" @click="importGuitarProForPlayback()" x-text="!guitarProMeasures.trim() && (guitarProHighlightedLabel || guitarProFragmentPreview) ? 'Import selection' : 'Import for playback'">Import for playback</button>
+                        <button class="button" data-type="primary" type="button" :disabled="!guitarProReady" @click="importGuitarProForPlayback()" x-text="!guitarProMeasures.trim() && (guitarProHasHighlight || guitarProFragmentPreview) ? 'Import selection' : 'Import for playback'">Import for playback</button>
                         <button class="button" data-type="outline" type="button" @click="stopGuitarProPreview()">Stop</button>
                         <button class="button" data-type="outline" type="button" @click="dismissGuitarProPreview()">Close preview</button>
                     </div>
