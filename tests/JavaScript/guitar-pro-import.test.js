@@ -54,3 +54,42 @@ test('selection preserves source data and copies meter and tempo into gap measur
     assert.equal(selected.masterBars[2].tempoAutomations[0].value, 100)
     assert.deepEqual(selected.tracks[0].staves[0].bars[1].voices[0].beats[0].notes, [])
 })
+
+import { fragmentFromHighlight, fragmentMeasures } from '../../resources/js/metronome/alphatab/guitar-pro-selection.js'
+
+test('native range endpoints normalize reverse drags and reject foreign beats', () => {
+    const bars = [0, 1].map(index => {
+        const bar = { index, voices: [] }
+        const voice = { bar, beats: [] }
+        voice.beats = [0, 1].map(index => ({ index, voice }))
+        bar.voices.push(voice)
+        return bar
+    })
+    const track = { staves: [{ bars }] }
+    const a = bars[0].voices[0].beats[1], b = bars[1].voices[0].beats[0]
+    const expected = { start: { measure: 1, beat: 1 }, end: { measure: 2, beat: 0 } }
+    assert.deepEqual(fragmentFromHighlight(track, { startBeat: b, endBeat: a }), expected)
+    assert.deepEqual(fragmentMeasures(expected), [1, 2])
+    assert.equal(fragmentFromHighlight(track, {}), null)
+    assert.equal(fragmentFromHighlight(track, { startBeat: {...a}, endBeat: b }), null)
+})
+
+test('fragment retains the attack and continuation, masking only excluded rhythmic positions', () => {
+    const score = { tempo: 100, masterBars: [{}, {}], tracks: [{ staves: [{ bars: [
+        { voices: [{ beats: [{ duration: 4, dots: 1, notes: [{ fret: 12 }] }, { duration: 8, notes: [{ fret: 17 }] }] }] },
+        { voices: [{ beats: [{ duration: 8, notes: [{ fret: 17, isTieDestination: true, tieOrigin: { beat: { index: 1, voice: { bar: { index: 0 } } } } }] }, { duration: 4, notes: [{ fret: 19 }] }] }] },
+    ] }] }] }
+    const before = JSON.stringify(score)
+    const alphaTab = { model: { JsonConverter: { scoreToJson: JSON.stringify, jsonToScore: JSON.parse } } }
+    const range = { start: { measure: 1, beat: 1 }, end: { measure: 2, beat: 0 } }
+    const selected = buildGuitarProSelection(alphaTab, score, 0, [1, 2], false, undefined, range)
+    const bars = selected.tracks[0].staves[0].bars
+    assert.deepEqual(bars[0].voices[0].beats[0], { duration: 4, dots: 1, notes: [], isEmpty: false })
+    assert.equal(bars[0].voices[0].beats[1].notes[0].fret, 17)
+    assert.equal(bars[1].voices[0].beats[0].notes[0].isTieDestination, true)
+    assert.deepEqual(bars[1].voices[0].beats[1].notes, [])
+    assert.equal(JSON.stringify(score), before)
+    assert.throws(() => buildGuitarProSelection(alphaTab, score, 0, [2], false, undefined, {
+        start: { measure: 2, beat: 0 }, end: { measure: 2, beat: 1 },
+    }), /original attack/)
+})
