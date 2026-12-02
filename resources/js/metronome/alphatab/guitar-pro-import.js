@@ -38,6 +38,7 @@ export function guitarProPreviewMethods() {
     let playWhenReady = false
     let restoreFullWhenReady = false
     let releaseScrollGuard = () => {}
+    let finishScrollGuard = () => {}
     let nativeHighlight = null
 
     // Keep the dialog at its pre-render position while the score grows.
@@ -46,20 +47,58 @@ export function guitarProPreviewMethods() {
         releaseScrollGuard()
         if (!dialog) return
         const top = dialog.scrollTop
-        const restore = () => { if (dialog.scrollTop !== top) dialog.scrollTop = top }
-        const observer = new ResizeObserver(restore)
+        const left = dialog.scrollLeft
         const host = dialog.querySelector('.tab-editor__guitar-pro-preview')
+        const hostTop = host?.scrollTop ?? 0
+        const hostLeft = host?.scrollLeft ?? 0
+        let active = true
+        let frame = 0
+        let rendered = false
+        let settledFrames = 0
+        let previousHeight = -1
+        const restore = () => {
+            if (!active) return
+            const target = Math.min(top, Math.max(0, dialog.scrollHeight - dialog.clientHeight))
+            if (dialog.scrollTop !== target) dialog.scrollTop = target
+            if (dialog.scrollLeft !== left) dialog.scrollLeft = left
+            if (host) {
+                if (host.scrollTop !== hostTop) host.scrollTop = hostTop
+                if (host.scrollLeft !== hostLeft) host.scrollLeft = hostLeft
+            }
+        }
+        const observer = new ResizeObserver(restore)
+        observer.observe(dialog)
         if (host) observer.observe(host)
         dialog.addEventListener('scroll', restore, { passive: true })
+        host?.addEventListener('scroll', restore, { passive: true })
         const events = ['wheel', 'touchstart', 'pointerdown', 'keydown']
         const release = () => {
+            active = false
+            cancelAnimationFrame(frame)
             observer.disconnect()
             dialog.removeEventListener('scroll', restore)
+            host?.removeEventListener('scroll', restore)
             for (const event of events) dialog.removeEventListener(event, release, true)
-            if (releaseScrollGuard === release) releaseScrollGuard = () => {}
+            if (releaseScrollGuard === release) {
+                releaseScrollGuard = () => {}
+                finishScrollGuard = () => {}
+            }
+        }
+        // Keep guarding through asynchronous layout and focus restoration.
+        // A short stable-layout window avoids releasing at the first rendered system.
+        const tick = () => {
+            if (!active) return
+            restore()
+            const height = dialog.scrollHeight
+            settledFrames = rendered && height === previousHeight ? settledFrames + 1 : 0
+            previousHeight = height
+            if (settledFrames >= 12) release()
+            else frame = requestAnimationFrame(tick)
         }
         for (const event of events) dialog.addEventListener(event, release, { capture: true, passive: true })
         releaseScrollGuard = release
+        finishScrollGuard = () => { rendered = true; settledFrames = 0; restore() }
+        frame = requestAnimationFrame(tick)
     }
     return {
         guitarProHighlightedLabel: '',
@@ -160,9 +199,7 @@ export function guitarProPreviewMethods() {
                 })
                 api.postRenderFinished.on(() => {
                     if (request !== generation) return
-                    // Allow the browser to finish layout before removing the guard.
-                    const release = releaseScrollGuard
-                    requestAnimationFrame(() => requestAnimationFrame(() => release()))
+                    finishScrollGuard()
                 })
                 api.error.on(error => {
                     if (request !== generation) return
@@ -235,12 +272,13 @@ export function guitarProPreviewMethods() {
                     return true
                 }
                 const next = measures ? buildGuitarProSelection(alphaTab, score, this.guitarProTrack, measures, fragment ? false : this.guitarProInsertRests, api.settings, fragment) : score
+                // Capture the viewport before stop/range clearing can move the cursor.
+                guardRenderScroll(this.$refs.tabEditorDialog)
                 api.stop()
                 api.playbackRange = null
                 api.clearPlaybackRangeHighlight()
                 nativeHighlight = null
                 this.guitarProHighlightedLabel = ''
-                guardRenderScroll(this.$refs.tabEditorDialog)
                 this.guitarProReady = false
                 previewGuitarProTrack(api, next, measures ? 0 : this.guitarProTrack)
                 previewScore = next
