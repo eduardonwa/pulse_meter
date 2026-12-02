@@ -92,6 +92,8 @@ export function buildGuitarProSelection(alphaTab, score, trackIndex, measures, i
                     if (fragment && voiceIndex > 0) continue
                     const position = { measure: entry.source, beat: beatIndex }
                     if (fragment && !containsFragment(fragment, position)) {
+                        // Grace beats borrow time from their principal beat; do not turn them into full rests.
+                        if (get(beat, 'graceType')) continue
                         // Only rhythmic information is needed for an excluded beat.
                         const rest = {}
                         for (const field of ['duration', 'dots', 'tupletNumerator', 'tupletDenominator']) {
@@ -127,6 +129,9 @@ export function buildGuitarProSelection(alphaTab, score, trackIndex, measures, i
                             if ([1, 2].includes(get(note, 'slideOutType'))) set(note, 'slideOutType', 0)
                         }
                     }
+                }
+                if (fragment && voiceIndex === 0) {
+                    set(voice, 'beats', beats.filter((beat, beatIndex) => !get(beat, 'graceType') || containsFragment(fragment, { measure: entry.source, beat: beatIndex })))
                 }
             }
             return bar
@@ -171,8 +176,8 @@ function validateFragment(track, fragment) {
         if (bar.voices.slice(1).some(voice => voice.beats.some(beat => beat.notes?.length))) {
             throw new Error('Measure ' + measure + ' contains notes in a secondary voice; fragment import does not yet support polyphonic voices.')
         }
-        if (bar.voices[0].beats.some(beat => beat.graceType)) {
-            throw new Error('Measure ' + measure + ' contains grace notes; fragment import does not yet support them.')
+        if (bar.voices[0].beats.some((beat, index) => beat.graceType && containsFragment(fragment, { measure, beat: index }))) {
+            throw new Error('The selected fragment contains grace notes in measure ' + measure + '; fragment import does not yet support them.')
         }
     }
     for (const p of [fragment.start, fragment.end]) {
