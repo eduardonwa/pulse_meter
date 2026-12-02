@@ -101,7 +101,7 @@ export function guitarProPreviewMethods() {
         frame = requestAnimationFrame(tick)
     }
     return {
-        guitarProHighlightedLabel: '',
+        guitarProHasHighlight: false,
         guitarProFragmentPreview: false,
         guitarProOpen: false,
         guitarProLoading: false,
@@ -117,7 +117,7 @@ export function guitarProPreviewMethods() {
             generation++
             this.guitarProFragmentPreview = false
             nativeHighlight = null
-            this.guitarProHighlightedLabel = ''
+            this.guitarProHasHighlight = false
             releaseScrollGuard()
             playWhenReady = false
             restoreFullWhenReady = false
@@ -175,12 +175,12 @@ export function guitarProPreviewMethods() {
                 api.playbackRangeHighlightChanged?.on(event => {
                     if (request !== generation) return
                     nativeHighlight = event?.startBeat && event?.endBeat ? event : null
-                    this.guitarProHighlightedLabel = nativeHighlight ? 'Selected fragment' : ''
+                    this.guitarProHasHighlight = Boolean(nativeHighlight)
                 })
                 api.playbackRangeChanged?.on(args => {
                     if (request !== generation) return
-                    if (!args.playbackRange) nativeHighlight = null
-                    this.guitarProHighlightedLabel = args.playbackRange || nativeHighlight ? 'Selected fragment' : ''
+                    if (!args?.playbackRange) nativeHighlight = null
+                    this.guitarProHasHighlight = Boolean(args?.playbackRange || nativeHighlight)
                 })
                 api.playerReady.on(() => {
                     if (request !== generation) return
@@ -224,13 +224,12 @@ export function guitarProPreviewMethods() {
         selectGuitarProTrack(value) {
             if (!api || !score) return
             nativeHighlight = null
-            this.guitarProHighlightedLabel = ''
+            this.guitarProHasHighlight = false
             this.guitarProFragmentPreview = false
             this.guitarProTrack = Number(value)
             this.applyGuitarProSelection()
         },
         updateGuitarProMeasures(value) {
-            this.guitarProFragmentPreview = false
             this.guitarProMeasures = value
             restoreFullWhenReady = false
             if (value.trim()) return
@@ -278,9 +277,10 @@ export function guitarProPreviewMethods() {
                 api.playbackRange = null
                 api.clearPlaybackRangeHighlight()
                 nativeHighlight = null
-                this.guitarProHighlightedLabel = ''
+                this.guitarProHasHighlight = false
                 this.guitarProReady = false
-                previewGuitarProTrack(api, next, measures ? 0 : this.guitarProTrack)
+                // Already stopped above; do not stop a second time before rendering.
+                api.renderScore(next, [measures ? 0 : this.guitarProTrack])
                 previewScore = next
                 previewKey = key
                 this.guitarProFragmentPreview = Boolean(fragment)
@@ -342,15 +342,9 @@ export function guitarProPreviewMethods() {
         },
         playGuitarProPreview() {
             if (!api || !score || !this.guitarProReady) return
-            // Native selection already sets the playback range; do not rebuild it.
-            if (!this.guitarProMeasures.trim() && previewScore === score && api.playbackRange) {
-                releaseScrollGuard()
-                api.changeTrackMute(score.tracks, true)
-                api.changeTrackMute([score.tracks[this.guitarProTrack]], false)
-                api.play()
-                return
-            }
-            if (!this.guitarProFragmentPreview && !this.applyGuitarProSelection()) return
+            // Keep the native range or the already-rendered fragment intact.
+            const nativeRange = !this.guitarProMeasures.trim() && previewScore === score && api.playbackRange
+            if (!nativeRange && (!this.guitarProFragmentPreview || this.guitarProMeasures.trim()) && !this.applyGuitarProSelection()) return
             if (!this.guitarProReady) {
                 playWhenReady = true
                 return
