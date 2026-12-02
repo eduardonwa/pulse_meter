@@ -148,7 +148,7 @@ export function guitarProPreviewMethods() {
                 api.playbackRangeHighlightChanged?.on(event => {
                     if (request !== generation || ignoreHighlight || previewScore !== score) return
                     highlighted = fragmentFromHighlight(score.tracks[this.guitarProTrack], event)
-                    this.guitarProHighlightedLabel = highlighted ? 'Measure ' + highlighted.start.measure + ':' + (highlighted.start.beat + 1) + ' – ' + highlighted.end.measure + ':' + (highlighted.end.beat + 1) : ''
+                    this.guitarProHighlightedLabel = highlighted ? 'Measure ' + highlighted.start.measure + ':' + (highlighted.start.beat + 1) + ' – ' + highlighted.end.measure + ':' + (highlighted.end.beat + 1) : event?.startBeat && event?.endBeat ? 'Unsupported fragment' : ''
                 })
                 api.playerReady.on(() => {
                     if (request !== generation) return
@@ -252,6 +252,9 @@ export function guitarProPreviewMethods() {
         importGuitarProForPlayback() {
             if (!this.guitarProReady || !score || !api) return
             try {
+                if (previewScore === score && this.guitarProHighlightedLabel && !highlighted) {
+                    throw new Error('This highlighted fragment is not supported. Select a range in the first voice or clear the selection.')
+                }
                 const activeFragment = previewScore === score && highlighted ? highlighted : fragment
                 const measures = activeFragment ? fragmentMeasures(activeFragment) : parseGuitarProMeasures(this.guitarProMeasures, this.guitarProMeasureCount)
                 // Full tracks retain the original repeat map; explicit selections
