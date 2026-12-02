@@ -586,12 +586,13 @@
 
         <section class="tab-editor__guitar-pro-view" x-show="guitarProOpen" x-cloak role="region" aria-label="Guitar Pro preview">
             <header class="tab-editor__guitar-pro-header">
-                <div class="tab-editor__import-result">
+                <div class="tab-editor__guitar-pro-heading">
                     <strong class="tab-editor__guitar-pro-title" x-text="guitarProTitle || 'Guitar Pro'"></strong>
-                    <p>Preview the entire track or selected measures, then import for playback.</p>
                     <p x-show="guitarProLoading" role="status">Loading Guitar Pro file…</p>
                     <p x-show="guitarProError" x-text="guitarProError" role="alert"></p>
-                    <label class="tab-editor__field" x-show="guitarProTracks.length">
+                </div>
+                <div class="tab-editor__guitar-pro-fields" x-show="guitarProTracks.length">
+                    <label class="tab-editor__field">
                         <span>Track</span>
                         <select :value="guitarProTrack" @change="selectGuitarProTrack($event.target.value)">
                             <template x-for="track in guitarProTracks" :key="track.index">
@@ -599,25 +600,22 @@
                             </template>
                         </select>
                     </label>
-                </div>
-                <div x-show="guitarProTracks.length" class="tab-editor__import-result">
                     <label class="tab-editor__field">
                         <span>Measures</span>
                         <input type="text" class="tab-editor__measure-selection" :value="guitarProMeasures" @input="updateGuitarProMeasures($event.target.value)" placeholder="e.g. 4-10, 15, 2" maxlength="4000">
-                        <small>Leave empty to import the entire track or the highlighted fragment. <span x-text="guitarProMeasureCount"></span> measures available.</small>
                     </label>
-                    <label>
+                    <label class="tab-editor__guitar-pro-rests">
                         <input type="checkbox" :checked="guitarProInsertRests" @change="toggleGuitarProRests($event.target.checked)" :disabled="!guitarProMeasures.trim() || !guitarProReady">
-                        Insert a rest measure between non-consecutive measures
+                        Insert rest between non-consecutive measures
                     </label>
                     <button class="button" data-type="outline" type="button" :disabled="!guitarProReady" @click="previewGuitarProSelection()" x-text="guitarProFragmentPreview ? 'Back to full track' : 'Preview selection'">Preview selection</button>
                 </div>
+                <small x-show="guitarProTracks.length">Leave Measures empty to import the highlighted fragment or entire track. <span x-text="guitarProMeasureCount"></span> measures available.</small>
             </header>
             <div class="tab-editor__guitar-pro-scroll" x-ref="guitarProScroll" tabindex="0" aria-label="Guitar Pro tablature">
                 <div class="tab-editor__import-actions tab-editor__guitar-pro-toolbar" role="group" aria-label="Guitar Pro playback controls">
-                        <button class="button" data-type="outline" type="button" :disabled="!guitarProReady" @click="playGuitarProPreview()">Play selection</button>
+                        <button class="button" data-type="outline" type="button" :disabled="!guitarProReady && !guitarProPlaying" :class="{ 'is-active': guitarProPlaying }" :aria-pressed="guitarProPlaying.toString()" @click="toggleGuitarProPreview()" x-text="guitarProPlaying ? 'Stop selection' : 'Play selection'">Play selection</button>
                         <button class="button" data-type="primary" type="button" :disabled="!guitarProReady" @click="importGuitarProForPlayback()" x-text="!guitarProMeasures.trim() && (guitarProHasHighlight || guitarProFragmentPreview) ? 'Import selection' : 'Import for playback'">Import for playback</button>
-                        <button class="button" data-type="outline" type="button" @click="stopGuitarProPreview()">Stop</button>
                         <button class="button" data-type="outline" type="button" @click="dismissGuitarProPreview()">Close preview</button>
                     </div>
                 <div class="tab-editor__guitar-pro-preview" x-ref="guitarProPreview" wire:ignore></div>
