@@ -13,12 +13,20 @@
     display: grid;
     gap: .65rem;
     padding: 1rem;
-    margin-block: .75rem;
+    margin: 0.75rem;
+    background-color: hsl(var(--neutral-300) / .2);
+    color: hsl(var(--neutral-000));
+    font-size: 15px;
     border: 1px solid currentColor;
     border-color: color-mix(in srgb, currentColor 18%, transparent);
     border-radius: .5rem;
     justify-items: start;
+    strong { font-weight: 600; }
     p { margin: 0; }
+    .button[data-type="outline"] {
+        background-color: hsl(var(--neutral-800));
+        &:hover { background-color: hsl(var(--neutral-900)); }
+    }
 }
 .practice-limit-dialog {
     width: min(28rem, calc(100% - 2rem));
