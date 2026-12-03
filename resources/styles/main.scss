@@ -25,10 +25,12 @@
     p { margin: 0; }
     .button[data-type="outline"] {
         background-color: hsl(var(--neutral-800));
-        color: hsl(var(--neutral-000));
+        color: hsl(var(--neutral-100));
+        border: 1px solid transparent;
         &:is(:hover, :focus) {
             background-color: hsl(var(--neutral-900));
-            color: hsl(var(--neutral-000));
+            color: hsl(var(--neutral-100));
+            border-color: transparent;
         }
     }
 }
@@ -53,6 +55,7 @@
 }
 .practice-limit-dialog > * { flex: 0 0 auto; }
 .practice-limit-dialog strong { font-weight: 600; }
+.practice-limit-dialog p { color: hsl(var(--neutral-700)); }
 .practice-limit-dialog p + p { margin-block-start: .5rem; }
 .practice-limit-dialog::backdrop { background: rgb(0 0 0 / .45); }
 .practice-limit-dialog__actions { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; align-items: center; }
