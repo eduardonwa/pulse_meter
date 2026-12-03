@@ -57,8 +57,12 @@ export function routineTemplateActions() {
                 credentials: 'same-origin',
                 headers: { Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content ?? '' },
             })
-            if (!response.ok) return
-            const data = await response.json()
+            const data = await response.json().catch(() => ({}))
+            if (!response.ok) {
+                this.showToast?.(data.message ?? 'Could not save routine.', 'error')
+                if (response.status === 422) this.$dispatch('open-pro-upsell', { reason: 'routine' })
+                return
+            }
             window.location.href = data.redirect_url
         },
 
@@ -113,10 +117,8 @@ export function routineTemplateActions() {
                 .catch(() => ({}))
 
             if (!response.ok) {
-                console.error(
-                    'Could not save routine copy.',
-                    data
-                )
+                this.showToast?.(data.message ?? 'Could not save routine.', 'error')
+                if (response.status === 422) this.$dispatch('open-pro-upsell', { reason: 'routine' })
 
                 return
             }
