@@ -14,7 +14,7 @@ class CreateRoutineFromTemplateTest extends TestCase
 
     public function test_it_copies_alpha_tex_from_template_step_to_practice_routine_step(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['plan' => 'pro']);
 
         $template = RoutineTemplate::create([
             'user_id' => $user->id,
@@ -76,7 +76,7 @@ ALPHATEX;
 
     public function test_it_ignores_alpha_tex_sent_with_steps_and_uses_template_pattern(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['plan' => 'pro']);
 
         $template = RoutineTemplate::create([
             'user_id' => $user->id,
