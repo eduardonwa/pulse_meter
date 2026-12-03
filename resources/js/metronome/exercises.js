@@ -1,3 +1,4 @@
+import { DEFAULT_EXERCISE_DURATION_LIMIT } from "./state.js";
 import { tablatureEditorMethods } from "./tablature-editor-controller.js";
 import { tabEditor } from "./tab-editor.js";
 import { createTabDraft } from "./alphatab/tab-editor.js";
@@ -289,7 +290,7 @@ export function exercises() {
                 name: `Exercise ${this.steps.length + 1}`,
                 bpm: this.metronome.bpm,
                 mode: "drill",
-                duration_seconds: Math.min(60, this.maxExerciseDurationSeconds),
+                duration_seconds: Math.min(60, this.stepFormDurationLimit),
                 time_signature_numerator: 4,
                 time_signature_denominator: 4,
             };
@@ -908,7 +909,7 @@ export function exercises() {
 
         get stepFormDurationLimit() {
             const step = this.stepFormMode === "edit" ? this.steps[this.stepFormIndex] : null;
-            return this.previewLimitForStep?.(step) ?? this.maxExerciseDurationSeconds;
+            return this.previewLimitForStep?.(step) ?? this.maxExerciseDurationSeconds ?? DEFAULT_EXERCISE_DURATION_LIMIT;
         },
 
         get stepFormMinutesOptions() {
