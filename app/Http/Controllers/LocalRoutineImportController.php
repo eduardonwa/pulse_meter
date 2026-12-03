@@ -49,6 +49,8 @@ class LocalRoutineImportController extends Controller
                 "max:{$durationLimit}",
             ],
 
+            'steps.*.alpha_tex' => ['nullable', 'string', 'max:65535'],
+
             'steps.*.time_signature_numerator' => [
                 'sometimes',
                 'integer',
@@ -208,6 +210,8 @@ class LocalRoutineImportController extends Controller
                                             ]
                                             : null,
 
+                                    'alpha_tex' => $step['alpha_tex'] ?? null,
+                                    'tab_source' => filled($step['alpha_tex'] ?? null) ? 'template' : null,
                                     'position' =>
                                         $position,
 
@@ -300,6 +304,8 @@ class LocalRoutineImportController extends Controller
                                     $step
                                         ->duration_seconds,
 
+                                'alpha_tex' => $step->alpha_tex,
+                                'tab_source' => $step->tab_source,
                                 'position' =>
                                     $step->position,
 
