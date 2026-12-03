@@ -47,7 +47,7 @@
             data-use-template-url="{{ route('welcome') }}"
         @endif
 
-        @if (in_array($viewerType, ['pro', 'lifetime'], true))
+        @if (in_array($viewerType, ['trial', 'pro', 'lifetime'], true))
             data-save-template-copy-url="{{ route('routines.save-copy', [
                 'routineTemplate' => $template->id,
             ]) }}"
