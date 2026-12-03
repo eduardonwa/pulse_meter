@@ -84,7 +84,7 @@ class SharedRoutineController extends Controller
     public function saveCopy(Request $request, SharedRoutine $sharedRoutine)
     {
         $user = $request->user();
-        abort_unless($user->hasPaidProAccess(), 403);
+        abort_unless($user->hasProAccess(), 403);
         abort_unless($sharedRoutine->is_active, 404);
         $original = $sharedRoutine->routine()->with('steps')->firstOrFail();
         abort_unless($original->user_id === $sharedRoutine->user_id, 404);
@@ -92,6 +92,9 @@ class SharedRoutineController extends Controller
         abort_if($original->steps->isEmpty(), 422);
         $routine = \Illuminate\Support\Facades\DB::transaction(function () use ($user, $sharedRoutine, $original) {
             $locked = $user->newQuery()->lockForUpdate()->findOrFail($user->id);
+            abort_unless($locked->hasProAccess(), 403);
+            abort_if($locked->hasReachedRoutineLimit(), 422, 'Your routine limit has been reached.');
+            abort_if($original->steps->take(10)->contains(fn ($step) => $step->mode === 'drill' && $step->duration_seconds > $locked->exerciseDurationLimit()), 422, 'An exercise exceeds your duration limit.');
             $position = $locked->practiceRoutines()->max('position');
             $copy = $locked->practiceRoutines()->create([
                 'name' => $original->name, 'position' => $position === null ? 0 : $position + 1,
