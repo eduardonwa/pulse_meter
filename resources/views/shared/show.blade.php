@@ -4,7 +4,7 @@
         @keydown.window="handleKeydown($event)"
         data-template-title="{{ $original->name }}"
         data-use-template-url="{{ route('welcome') }}"
-        @if (in_array($viewerType, ['pro', 'lifetime'], true))
+        @if (in_array($viewerType, ['trial', 'pro', 'lifetime'], true))
             data-save-template-copy-url="{{ route('shared.save-copy', $publication) }}"
         @endif
     >
