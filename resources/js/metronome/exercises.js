@@ -215,7 +215,7 @@ export function exercises() {
                 mode: this.stepForm.mode,
 
                 duration_seconds:
-                    this.stepForm.mode === "drill" ? Math.max(1, Math.min(duration, this.maxExerciseDurationSeconds)) : null,
+                    this.stepForm.mode === "drill" ? Math.max(1, Math.min(duration, this.stepFormDurationLimit)) : null,
                 ...(this.stepForm.alpha_tex !== undefined ? { alpha_tex: this.stepForm.alpha_tex } : {}),
             };
         },
@@ -343,9 +343,9 @@ export function exercises() {
             };
 
             this.stepFormMinutes = Math.floor(
-                Math.min(this.stepForm.duration_seconds, this.maxExerciseDurationSeconds) / 60,
+                Math.min(this.stepForm.duration_seconds, this.stepFormDurationLimit) / 60,
             );
-            this.stepFormSeconds = Math.min(this.stepForm.duration_seconds, this.maxExerciseDurationSeconds) % 60;
+            this.stepFormSeconds = Math.min(this.stepForm.duration_seconds, this.stepFormDurationLimit) % 60;
             this.stepFormInitial = this.getStepFormPayload();
 
             this.openStepFormModal();
@@ -600,8 +600,9 @@ export function exercises() {
             // Keep the mobile card in sync with manual and automatic playback.
             this.mobileExpandedIndex = index
 
-            const configuredDuration = this.practicePreviewSeconds
-                ? Math.min(this.practicePreviewSeconds, step.mode === 'drill' ? Number(step.duration_seconds ?? 60) : this.practicePreviewSeconds)
+            const previewLimit = this.previewLimitForStep?.(step);
+            const configuredDuration = previewLimit
+                ? Math.min(previewLimit, step.mode === 'drill' ? Number(step.duration_seconds ?? 60) : previewLimit)
                 : step.mode === 'drill' ? Number(step.duration_seconds ?? 60) : null
 
             /*
@@ -755,9 +756,12 @@ export function exercises() {
                 return "";
             }
 
-            if (this.practicePreviewSeconds) {
-                const full = step.mode === "drill" ? Number(step.duration_seconds ?? 60) : null;
-                const preview = Math.min(this.practicePreviewSeconds, full ?? this.practicePreviewSeconds);
+            const previewLimit = this.previewLimitForStep?.(step);
+            if (previewLimit) {
+                const full = step.from_public_routine
+                    ? step.original_duration_seconds
+                    : step.mode === "drill" ? Number(step.duration_seconds ?? 60) : null;
+                const preview = Math.min(previewLimit, step.mode === "drill" ? Number(step.duration_seconds ?? 60) : previewLimit);
                 const remaining = this.activeExerciseIndex === index && this.isPlaying ? this.remaining ?? preview : preview;
                 return `${this.formatTime(remaining)} preview / ${full === null ? "Classic" : this.formatTime(full)}`;
             }
@@ -902,8 +906,13 @@ export function exercises() {
             this.isPracticeReviewOpen = false;
         },
 
+        get stepFormDurationLimit() {
+            const step = this.stepFormMode === "edit" ? this.steps[this.stepFormIndex] : null;
+            return this.previewLimitForStep?.(step) ?? this.maxExerciseDurationSeconds;
+        },
+
         get stepFormMinutesOptions() {
-            const maxDuration = Number(this.maxExerciseDurationSeconds);
+            const maxDuration = Number(this.stepFormDurationLimit);
 
             const maxMinutes = Math.floor(maxDuration / 60);
 
@@ -916,7 +925,7 @@ export function exercises() {
         },
 
         get stepFormSecondsOptions() {
-            const maxDuration = Number(this.maxExerciseDurationSeconds);
+            const maxDuration = Number(this.stepFormDurationLimit);
 
             const selectedMinutes = Number(this.stepFormMinutes);
 
@@ -936,7 +945,7 @@ export function exercises() {
         },
 
         normalizeStepFormDuration() {
-            const maxDuration = Number(this.maxExerciseDurationSeconds);
+            const maxDuration = Number(this.stepFormDurationLimit);
 
             const currentDuration =
                 Number(this.stepFormMinutes) * 60 +
