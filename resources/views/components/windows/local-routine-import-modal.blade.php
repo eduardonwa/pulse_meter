@@ -65,7 +65,13 @@
             @click="
                 resolveLocalRoutineImport('use_free').then(result => {
                     if (result === 'imported') {
-                        window.location.reload()
+                        if (importedRoutineId) {
+                            const url = new URL(@js(route('welcome')));
+                            url.searchParams.set('routine', importedRoutineId);
+                            window.location.assign(url);
+                        } else {
+                            window.location.reload();
+                        }
                     }
                 })
             "
