@@ -45,6 +45,11 @@
                     @dorelog:onboarding-mobile-state.window="mobileExpandedIndex = $event.detail.index; $nextTick(() => $dispatch('picker:sync'))">
                     <x-metronome.panel-exercises-compact />
                 </ul>
+                @unless ($usesServerPersistence)
+                    <div x-show="steps.some(step => previewLimitForStep(step))" x-cloak>
+                        <x-ui.practice-preview-cta :viewer-type="auth()->check() ? 'free' : 'guest'" />
+                    </div>
+                @endunless
 
                 <div class="exercise-undo" x-show="deletedExerciseUndo !== null" x-cloak role="status" aria-live="polite">
                     <span>Exercise deleted</span>
