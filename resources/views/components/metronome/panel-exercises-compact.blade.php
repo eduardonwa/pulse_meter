@@ -92,7 +92,7 @@
                             @click="
                                 hearing
                                     ? stopPlayback()
-                                    : playPause($refs.alphaTab)
+                                    : (previewLimitForStep(step) ? startExercise(index) : playPause($refs.alphaTab))
                             "
                         >
                             <span x-text="hearing ? 'Stop' : 'Preview'">
