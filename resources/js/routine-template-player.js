@@ -16,7 +16,10 @@ export function routineTemplateActions() {
         },
 
         replaceLocalRoutineWithTemplate() {
-            const localSteps = this.steps.map(step => ({
+            const localSteps = this.steps.slice(0, this.maxSteps ?? 10).map(step => ({
+                from_public_routine: true,
+                original_duration_seconds: step.mode === 'classic' ? null : Number(step.duration_seconds),
+                original_mode: step.mode,
                 name: step.name,
                 bpm: Number(step.bpm),
                 mode: step.mode === 'timer' ? 'drill' : step.mode,
