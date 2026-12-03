@@ -2,6 +2,7 @@
     <main class="routine-player"
         x-data="routinePlayer(@js($practiceContext), @js($pulsePresets))"
         @keydown.window="handleKeydown($event)"
+        @trial:expiration-check.window="if (isPlaying && playbackSource === 'exercise' && remaining > 0 && !pendingAlphaTabStart) $event.detail.remainingSeconds = remaining"
         data-template-title="{{ $original->name }}"
         data-use-template-url="{{ route('welcome') }}"
         @if (in_array($viewerType, ['trial', 'pro', 'lifetime'], true))
