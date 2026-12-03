@@ -233,7 +233,6 @@ export function numberPicker({
             const value = this.options[index]
 
             if (value !== undefined && this.previewValue !== Number(value)) {
-                this.feedbackForIndex(index)
                 this.previewValue = Number(value)
                 this.$dispatch('picker:preview', { value: this.previewValue })
             }
