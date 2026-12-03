@@ -44,7 +44,7 @@
                 </span>
             </button>
         @if (in_array($viewerType, ['guest', 'free'], true))
-            <button class="routine-player__start button"
+            <button class="button"
                 data-type="outline"
                 type="button"
                 @click="useTemplateAsLocalRoutine()"
