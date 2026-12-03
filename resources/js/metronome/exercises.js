@@ -592,6 +592,7 @@ export function exercises() {
 
         // EXERCISES
         startExercise(index) {
+            if (window.dorelogTrialExpiryPending) return;
             const step = this.steps[index];
 
             if (!step) {
