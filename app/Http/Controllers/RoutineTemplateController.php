@@ -183,6 +183,11 @@ class RoutineTemplateController extends Controller
             default => 'free'
         };
 
+        $practiceContext['limits'] = [
+            'exercise_duration_seconds' => $user?->exerciseDurationLimit() ?? \App\Models\User::FREE_EXERCISE_DURATION_LIMIT,
+            'practice_preview_seconds' => in_array($viewerType, ['guest', 'free'], true) ? \App\Models\User::FREE_EXERCISE_DURATION_LIMIT : null,
+        ];
+
         return view('routines.show', [
             'routine' => $routine,
             'viewerType' => $viewerType,
