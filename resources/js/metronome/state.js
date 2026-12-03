@@ -202,6 +202,7 @@ export function state(practiceContext = null) {
         usesServerPersistence,
 
         // EXERCISE LIMITS
+        practicePreviewSeconds: practiceContext?.limits?.practice_preview_seconds ?? null,
         maxSteps,
         maxExerciseDurationSeconds,
 
