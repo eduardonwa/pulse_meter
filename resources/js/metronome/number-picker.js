@@ -54,7 +54,14 @@ export function numberPicker({
             const scroller = this.getScroller()
             if (!scroller.clientHeight || this.isSyncingScroll) return
             const index = Math.round(scroller.scrollTop / this.optionHeight)
-            this.updateWindowForIndex(index)
+            // Keep the rendered options stable near the selected value.
+            // Recenter the window only when approaching an edge, so native
+            // scroll snapping does not compete with DOM changes on every step.
+            const buffer = Math.min(7, Math.floor(this.windowSize / 4))
+            const maxStart = Math.max(0, this.options.length - this.windowSize)
+            const nearStart = this.windowStart > 0 && index < this.windowStart + buffer
+            const nearEnd = this.windowStart < maxStart && index >= this.windowStart + this.windowSize - buffer
+            if (nearStart || nearEnd) this.updateWindowForIndex(index)
             if (this.hasSyncedInitialValue && !this.disabled()) this.feedbackForIndex(index)
         },
         measureOptionHeight() {
