@@ -28,7 +28,12 @@ export function playbackSession() {
             
             const normalizedBpm = Number(bpm)
             
-            const normalizedDuration = mode === 'drill' ? Number(duration ?? 60) : null
+            const previewLimit = Number(this.practicePreviewSeconds)
+            const isPreview = source === 'exercise' && previewLimit > 0
+            const normalizedDuration = isPreview
+                ? Math.min(previewLimit, mode === 'drill' ? Math.max(1, Number(duration ?? 60) || 60) : previewLimit)
+                : mode === 'drill' ? Number(duration ?? 60) : null
+            if (isPreview) mode = 'drill'
 
             if (!useAlphaTab) {
                 this.ensureAudioContext()
