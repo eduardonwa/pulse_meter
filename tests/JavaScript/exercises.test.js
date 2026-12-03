@@ -280,3 +280,24 @@ test('saving idle exercise BPM refreshes mounted AlphaTab after bindings update'
         window.removeEventListener('alphatab:set-bpm', listener)
     }
 })
+
+
+test('personal exercise duration remains editable up to five minutes', () => {
+    const { session } = createEditingSession()
+    session.maxExerciseDurationSeconds = 300
+    session.stepFormMinutes = 5
+    session.stepFormSeconds = 0
+    assert.equal(session.getStepFormPayload().duration_seconds, 300)
+    session.stepFormMinutes = 6
+    assert.equal(session.getStepFormPayload().duration_seconds, 300)
+})
+
+test('imported exercise form caps duration at 30 seconds', () => {
+    const { session } = createEditingSession()
+    session.steps[0].from_public_routine = true
+    session.maxExerciseDurationSeconds = 300
+    session.previewLimitForStep = step => step?.from_public_routine ? 30 : null
+    session.stepFormMinutes = 2
+    assert.equal(session.getStepFormPayload().duration_seconds, 30)
+    assert.deepEqual(session.stepFormMinutesOptions, [0])
+})
