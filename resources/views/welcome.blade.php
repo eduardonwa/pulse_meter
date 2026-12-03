@@ -185,4 +185,5 @@
 
         <x-toaster />
     </main>
+    <x-windows.pro-upsell-modal :viewer-type="!$user ? 'guest' : ($user->hasPaidProAccess() ? 'pro' : ($usesServerPersistence ? 'trial' : 'free'))" />
 </x-layouts.dorelog>
