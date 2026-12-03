@@ -22,15 +22,7 @@
             <x-metronome.count-in-toggle />
         </div>
 
-        @if (in_array($viewerType, ['guest', 'free'], true))
-            <button class="routine-player__start button"
-                data-type="play-metronome"
-                type="button"
-                @click="useTemplateAsLocalRoutine()"
-            >
-                Save routine
-            </button>
-        @endif
+
             <button class="routine-player__start button"
                 x-data="{ audioPreparingIndex: null }"
                 @alphatab:loading-state.window="audioPreparingIndex = $event.detail.loading ? $event.detail.index : null"
@@ -41,9 +33,7 @@
                     if (isPlaying) {
                         stop('manual')
                     } else {
-                        startExercise(
-                            activeExerciseIndex ?? currentIndex
-                        )
+                        if (isWaitingForNextExercise) continueToNextExercise(); else startExercise(currentIndex)
                     }
                 "
             >
@@ -53,5 +43,14 @@
                     Start
                 </span>
             </button>
+        @if (in_array($viewerType, ['guest', 'free'], true))
+            <button class="routine-player__start button"
+                data-type="outline"
+                type="button"
+                @click="useTemplateAsLocalRoutine()"
+            >
+                Save routine
+            </button>
+        @endif
     </div>
 </section>
