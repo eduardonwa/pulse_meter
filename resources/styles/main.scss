@@ -9,3 +9,54 @@
     initial-value: #f00;
     inherits: true;
 }
+.practice-preview-cta {
+    display: grid;
+    gap: .65rem;
+    padding: 1rem;
+    margin: 0.75rem;
+    background-color: hsl(var(--neutral-300) / .2);
+    color: hsl(var(--neutral-000));
+    font-size: 15px;
+    border: 1px solid currentColor;
+    border-color: color-mix(in srgb, currentColor 18%, transparent);
+    border-radius: .5rem;
+    justify-items: start;
+    strong { font-weight: 600; }
+    p { margin: 0; }
+    .button[data-type="outline"] {
+        background-color: hsl(var(--neutral-800));
+        color: hsl(var(--neutral-100));
+        border: 1px solid transparent;
+        &:is(:hover, :focus) {
+            background-color: hsl(var(--neutral-900));
+            color: hsl(var(--neutral-100));
+            border-color: transparent;
+        }
+    }
+}
+.practice-limit-dialog {
+    width: min(28rem, calc(100% - 2rem));
+    height: fit-content;
+    min-height: 0;
+    max-height: calc(100dvh - 2rem);
+    position: fixed;
+    inset: 0;
+    overflow-y: auto;
+    margin: auto;
+    padding: 1.25rem;
+    border: 0;
+    border-radius: .75rem;
+}
+.practice-limit-dialog[open] {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+}
+.practice-limit-dialog > * { flex: 0 0 auto; }
+.practice-limit-dialog strong { font-weight: 600; }
+.practice-limit-dialog p { color: hsl(var(--neutral-700)); }
+.practice-limit-dialog p + p { margin-block-start: .5rem; }
+.practice-limit-dialog::backdrop { background: rgb(0 0 0 / .45); }
+.practice-limit-dialog__actions { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; align-items: center; }
+.practice-limit-dialog__actions .button { height: auto; min-height: 0; align-items: center; }

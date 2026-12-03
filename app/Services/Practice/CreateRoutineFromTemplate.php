@@ -25,6 +25,10 @@ class CreateRoutineFromTemplate
                 ->lockForUpdate()
                 ->findOrFail($user->id);
 
+            abort_unless($lockedUser->hasProAccess(), 403);
+            abort_if($lockedUser->hasReachedRoutineLimit(), 422, 'Your routine limit has been reached.');
+            abort_if(count($steps) > $lockedUser->exerciseLimit(), 422, 'Your exercise limit has been reached.');
+
             $lastPosition = $lockedUser
                 ->practiceRoutines()
                 ->max('position');

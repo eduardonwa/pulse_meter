@@ -30,6 +30,7 @@ export function storage() {
         showResetAppModal: false,
 
         pendingLocalRoutineImport: null,
+        importedRoutineId: null,
         isLocalRoutineImportOpen: false,
         isLocalRoutineImportBusy: false,
         localRoutineImportError: null,
@@ -252,6 +253,7 @@ export function storage() {
                                 : 4,
 
                         time_signature_denominator: 4,
+                        ...(typeof step.alpha_tex === 'string' && step.alpha_tex.trim() ? { alpha_tex: step.alpha_tex } : {}),
                     }
                 })
 
@@ -583,6 +585,7 @@ export function storage() {
                         pending.signature
                     )
 
+                    this.importedRoutineId = data.routine?.id ?? null
                     return 'imported'
                 }
 

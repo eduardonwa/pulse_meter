@@ -38,30 +38,6 @@
                         </button>
                     </form>
 
-                @elseif (
-                    in_array(
-                        $trial->status,
-                        ['completed', 'expired'],
-                        true
-                    )
-                )
-                    <div
-                        class="
-                            trial-mode-status
-                            trial-mode-status--completed
-                        "
-                    >
-                        <span>
-                            Trial Mode completed
-                        </span>
-
-                        <a
-                            class="badge badge--trial-register"
-                            href="#"
-                        >
-                            Continue creating with Pro
-                        </a>
-                    </div>
                 @endif
             @endif
         @endauth
@@ -81,6 +57,7 @@
         @endif
         
         @keydown.window="handleKeydown($event)"
+        @trial:expiration-check.window="if (isPlaying && playbackSource === 'exercise' && remaining > 0 && !pendingAlphaTabStart) $event.detail.remainingSeconds = remaining"
         @click.window="handleToolTetherClick($event)"
         @pointermove.window="handleToolTetherPointerMove($event)"
 
@@ -209,4 +186,5 @@
 
         <x-toaster />
     </main>
+    <x-windows.pro-upsell-modal :viewer-type="!$user ? 'guest' : ($user->hasPaidProAccess() ? 'pro' : ($usesServerPersistence ? 'trial' : 'free'))" />
 </x-layouts.dorelog>

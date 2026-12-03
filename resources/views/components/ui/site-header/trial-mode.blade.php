@@ -3,7 +3,8 @@
 ])
 
 @php
-    $trial = $user?->trialEntitlement;
+    $activeTrial = $user && ! $user->hasPaidProAccess() && $user->hasActiveTrial();
+    $trial = $user?->trialEntitlement()->first();
 @endphp
 
 @if (
@@ -102,6 +103,14 @@
                 </button>
             </form>
         @endif
+        @if ($activeTrial)
+            <a href="{{ route('billing.index') }}">Keep access with Pro</a>
+        @endif
+    </div>
+@elseif ($user && ! $user->hasPaidProAccess() && $trial && in_array($trial->status, ['completed', 'expired'], true))
+    <div class="trial-mode-nav__message">
+        <span>Your Trial Mode has ended. You can upgrade to Pro anytime.</span>
+        <a href="{{ route('billing.index') }}">Explore Pro</a>
     </div>
 @endif
 

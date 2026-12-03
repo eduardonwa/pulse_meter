@@ -53,6 +53,9 @@ test('local template copy preserves alpha_tex', () => {
     assert.deepEqual(
         storedSteps[0],
         {
+            from_public_routine: true,
+            original_duration_seconds: 60,
+            original_mode: 'timer',
             name: 'Alternate Picking',
             bpm: 160,
             mode: 'drill',
@@ -76,6 +79,7 @@ test('drill template copy preserves duration', () => {
     }
     context.replaceLocalRoutineWithTemplate()
     assert.deepEqual(JSON.parse(storedValue), [{
+        from_public_routine: true, original_duration_seconds: 90, original_mode: 'drill',
         name: 'Drill', bpm: 120, mode: 'drill', duration_seconds: 90, alpha_tex: null,
         time_signature_numerator: 4, time_signature_denominator: 4,
     }])

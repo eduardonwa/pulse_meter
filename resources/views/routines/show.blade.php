@@ -38,18 +38,9 @@
 <x-layouts.dorelog>
     <main class="routine-player"
 
-        @if (in_array($viewerType, ['trial', 'pro', 'lifetime'], true))
-            x-data="routinePlayer(
-                @js($practiceContext),
-                @js($pulsePresets)
-            )"
-
-            @keydown.window="handleKeydown($event)"
-        @else
-            x-data="routineTemplateGuest({
-                steps: @js($practiceContext['queue'])
-            })"
-        @endif
+        x-data="routinePlayer(@js($practiceContext), @js($pulsePresets))"
+        @keydown.window="handleKeydown($event)"
+        @trial:expiration-check.window="if (isPlaying && playbackSource === 'exercise' && remaining > 0 && !pendingAlphaTabStart) $event.detail.remainingSeconds = remaining"
 
         data-template-title="{{ $routine->title }}"
         
@@ -57,7 +48,7 @@
             data-use-template-url="{{ route('welcome') }}"
         @endif
 
-        @if (in_array($viewerType, ['pro', 'lifetime'], true))
+        @if (in_array($viewerType, ['trial', 'pro', 'lifetime'], true))
             data-save-template-copy-url="{{ route('routines.save-copy', [
                 'routineTemplate' => $template->id,
             ]) }}"
@@ -98,9 +89,7 @@
             </div>
         </div>
         
-        @if (in_array( $viewerType, ['trial', 'pro', 'lifetime'], true))
-            <x-windows.advance-modal />
-        @endif
+        <x-windows.advance-modal />
 
         <x-windows.confirm-modal />
     </main>

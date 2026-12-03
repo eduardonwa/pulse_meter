@@ -1,3 +1,4 @@
+import { DEFAULT_EXERCISE_DURATION_LIMIT } from "./state.js";
 import { tablatureEditorMethods } from "./tablature-editor-controller.js";
 import { tabEditor } from "./tab-editor.js";
 import { createTabDraft } from "./alphatab/tab-editor.js";
@@ -215,7 +216,7 @@ export function exercises() {
                 mode: this.stepForm.mode,
 
                 duration_seconds:
-                    this.stepForm.mode === "drill" ? duration : null,
+                    this.stepForm.mode === "drill" ? Math.max(1, Math.min(duration, this.stepFormDurationLimit)) : null,
                 ...(this.stepForm.alpha_tex !== undefined ? { alpha_tex: this.stepForm.alpha_tex } : {}),
             };
         },
@@ -289,13 +290,13 @@ export function exercises() {
                 name: `Exercise ${this.steps.length + 1}`,
                 bpm: this.metronome.bpm,
                 mode: "drill",
-                duration_seconds: 60,
+                duration_seconds: Math.min(60, this.stepFormDurationLimit),
                 time_signature_numerator: 4,
                 time_signature_denominator: 4,
             };
 
-            this.stepFormMinutes = 1;
-            this.stepFormSeconds = 0;
+            this.stepFormMinutes = Math.floor(this.stepForm.duration_seconds / 60);
+            this.stepFormSeconds = this.stepForm.duration_seconds % 60;
 
             this.stepFormInitial = this.getStepFormPayload();
         },
@@ -343,9 +344,9 @@ export function exercises() {
             };
 
             this.stepFormMinutes = Math.floor(
-                this.stepForm.duration_seconds / 60,
+                Math.min(this.stepForm.duration_seconds, this.stepFormDurationLimit) / 60,
             );
-            this.stepFormSeconds = this.stepForm.duration_seconds % 60;
+            this.stepFormSeconds = Math.min(this.stepForm.duration_seconds, this.stepFormDurationLimit) % 60;
             this.stepFormInitial = this.getStepFormPayload();
 
             this.openStepFormModal();
@@ -591,6 +592,7 @@ export function exercises() {
 
         // EXERCISES
         startExercise(index) {
+            if (window.dorelogTrialExpiryPending) return;
             const step = this.steps[index];
 
             if (!step) {
@@ -600,7 +602,10 @@ export function exercises() {
             // Keep the mobile card in sync with manual and automatic playback.
             this.mobileExpandedIndex = index
 
-            const configuredDuration = step.mode === 'drill' ? Number(step.duration_seconds ?? 60) : null
+            const previewLimit = this.previewLimitForStep?.(step);
+            const configuredDuration = previewLimit
+                ? Math.min(previewLimit, step.mode === 'drill' ? Number(step.duration_seconds ?? 60) : previewLimit)
+                : step.mode === 'drill' ? Number(step.duration_seconds ?? 60) : null
 
             /*
              * Esto pertenece al contexto del ejercicio,
@@ -753,6 +758,16 @@ export function exercises() {
                 return "";
             }
 
+            const previewLimit = this.previewLimitForStep?.(step);
+            if (previewLimit) {
+                const full = step.from_public_routine
+                    ? step.original_duration_seconds
+                    : step.mode === "drill" ? Number(step.duration_seconds ?? 60) : null;
+                const preview = Math.min(previewLimit, step.mode === "drill" ? Number(step.duration_seconds ?? 60) : previewLimit);
+                const remaining = this.activeExerciseIndex === index && this.isPlaying ? this.remaining ?? preview : preview;
+                return `${this.formatTime(remaining)} preview / ${full === null ? "Classic" : this.formatTime(full)}`;
+            }
+
             if (step.mode === "classic") {
                 return "Classic";
             }
@@ -825,7 +840,10 @@ export function exercises() {
                 );
 
                 this.stop();
-                this.openPracticeReviewModal();
+                this.currentIndex = 0;
+                this.mobileExpandedIndex = 0;
+                if (!this.isTemplatePlayback) this.openPracticeReviewModal();
+                else { this.isWaitingForNextExercise = false; this.nextExerciseIndex = null; }
                 return;
             }
 
@@ -893,8 +911,13 @@ export function exercises() {
             this.isPracticeReviewOpen = false;
         },
 
+        get stepFormDurationLimit() {
+            const step = this.stepFormMode === "edit" ? this.steps[this.stepFormIndex] : null;
+            return this.previewLimitForStep?.(step) ?? this.maxExerciseDurationSeconds ?? DEFAULT_EXERCISE_DURATION_LIMIT;
+        },
+
         get stepFormMinutesOptions() {
-            const maxDuration = Number(this.maxExerciseDurationSeconds);
+            const maxDuration = Number(this.stepFormDurationLimit);
 
             const maxMinutes = Math.floor(maxDuration / 60);
 
@@ -907,7 +930,7 @@ export function exercises() {
         },
 
         get stepFormSecondsOptions() {
-            const maxDuration = Number(this.maxExerciseDurationSeconds);
+            const maxDuration = Number(this.stepFormDurationLimit);
 
             const selectedMinutes = Number(this.stepFormMinutes);
 
@@ -927,7 +950,7 @@ export function exercises() {
         },
 
         normalizeStepFormDuration() {
-            const maxDuration = Number(this.maxExerciseDurationSeconds);
+            const maxDuration = Number(this.stepFormDurationLimit);
 
             const currentDuration =
                 Number(this.stepFormMinutes) * 60 +

@@ -27,7 +27,7 @@ class SaveRoutineTemplateController extends Controller
                 'required',
                 'array',
                 'min:1',
-                'max:20',
+                'max:' . $user->exerciseLimit(),
             ],
 
             'steps.*.name' => [
@@ -52,7 +52,7 @@ class SaveRoutineTemplateController extends Controller
                 'nullable',
                 'integer',
                 'min:1',
-                'max:900',
+                'max:' . $user->exerciseDurationLimit(),
             ],
         ]);
 

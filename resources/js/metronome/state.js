@@ -202,6 +202,12 @@ export function state(practiceContext = null) {
         usesServerPersistence,
 
         // EXERCISE LIMITS
+        practicePreviewSeconds: practiceContext?.limits?.practice_preview_seconds ?? null,
+        previewLimitForStep(step) {
+            return step && (this.isTemplatePlayback || step.from_public_routine === true)
+                ? this.practicePreviewSeconds
+                : null
+        },
         maxSteps,
         maxExerciseDurationSeconds,
 

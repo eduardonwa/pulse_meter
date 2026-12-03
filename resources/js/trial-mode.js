@@ -116,7 +116,34 @@ function initializeTrialMode() {
     let requestInProgress = false
     let waitingForVisibilitySync = false
     let blockedByOtherSession = false
+    window.dorelogTrialExpiryPending = false
     let isDestroyed = false
+    let expiryTimeoutId = null
+    let expiryReloading = false
+
+    function reloadAfterExpiry() {
+        if (isDestroyed || expiryReloading) return
+        expiryReloading = true
+        window.clearTimeout(expiryTimeoutId)
+        window.removeEventListener('trial:playback-stopped', reloadAfterExpiry)
+        window.location.reload()
+    }
+
+    function finishCurrentExerciseBeforeReload() {
+        const detail = { remainingSeconds: 0 }
+        window.dispatchEvent(new CustomEvent('trial:expiration-check', { detail }))
+        const seconds = Number(detail.remainingSeconds)
+        if (!Number.isFinite(seconds) || seconds <= 0) {
+            reloadAfterExpiry()
+            return
+        }
+        window.dorelogTrialExpiryPending = true
+        if (stateElement) stateElement.textContent = 'Ending after this exercise'
+        pauseForm?.remove()
+        window.addEventListener('trial:playback-stopped', reloadAfterExpiry, { once: true })
+        // Fallback if the playback engine never reports completion.
+        expiryTimeoutId = window.setTimeout(reloadAfterExpiry, (Math.min(seconds, 900) + 2) * 1000)
+    }
 
     function formatTime(totalSeconds) {
         const safeSeconds = Math.max(
@@ -151,6 +178,8 @@ function initializeTrialMode() {
 
         if (
             isDestroyed
+            || expiryReloading
+            || window.dorelogTrialExpiryPending
             || (
                 !isHiddenSignal
                 && document.hidden
@@ -261,7 +290,11 @@ function initializeTrialMode() {
                         visualIntervalId
                     )
 
-                    window.location.reload()
+                    if (['completed', 'expired'].includes(data.status)) {
+                        finishCurrentExerciseBeforeReload()
+                    } else {
+                        reloadAfterExpiry()
+                    }
 
                     return
                 }
@@ -347,6 +380,9 @@ function initializeTrialMode() {
         }
 
         isDestroyed = true
+        window.dorelogTrialExpiryPending = false
+        window.clearTimeout(expiryTimeoutId)
+        window.removeEventListener('trial:playback-stopped', reloadAfterExpiry)
 
         window.clearInterval(
             heartbeatIntervalId

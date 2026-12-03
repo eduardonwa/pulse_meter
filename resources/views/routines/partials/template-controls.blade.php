@@ -40,22 +40,7 @@
                         <span>In your routines</span>
                     </button>
 
-                @elseif ($viewerType === 'trial')
-                    <button class="button save-action" data-type="icon-text" type="button" @click="$dispatch('open-pro-upsell')">
-                        <x-heroicon-o-bookmark
-                            width="14"
-                            height="14"
-                            aria-hidden="true"
-                        />
-
-                        <span>Save a copy</span>
-
-                        <span class="badge badge--upsell-pro">
-                            Pro
-                        </span>
-                    </button>
-
-                @elseif (in_array($viewerType, ['pro', 'lifetime'], true))
+                @elseif (in_array($viewerType, ['trial', 'pro', 'lifetime'], true))
                     <button class="button save-action" data-type="icon-text" type="button" @click="{{ ! empty($isShared) ? 'saveSharedCopy()' : 'saveTemplateCopy()' }}">
                         <x-heroicon-o-bookmark
                             width="14"

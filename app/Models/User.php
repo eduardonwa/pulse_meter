@@ -26,6 +26,9 @@ use Laravel\Cashier\Billable;
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 {
+    public const FREE_EXERCISE_DURATION_LIMIT = 300;
+    public const ROUTINE_PREVIEW_DURATION_LIMIT = 30;
+
     public const TRIAL_EXERCISE_LIMIT = 10;    
     public const TRIAL_EXERCISE_DURATION_LIMIT = 300;
     public const TRIAL_ROUTINE_LIMIT = 3;
@@ -156,9 +159,11 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 
     public function exerciseDurationLimit(): int
     {
-        return $this->isPro()
+        return $this->hasPaidProAccess()
             ? self::PRO_EXERCISE_DURATION_LIMIT
-            : self::TRIAL_EXERCISE_DURATION_LIMIT;
+            : ($this->hasActiveTrial()
+                ? self::TRIAL_EXERCISE_DURATION_LIMIT
+                : self::FREE_EXERCISE_DURATION_LIMIT);
     }
 
     public function routineLimit(): ?int

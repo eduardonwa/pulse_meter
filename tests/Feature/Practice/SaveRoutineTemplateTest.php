@@ -95,7 +95,7 @@ class SaveRoutineTemplateTest extends TestCase
         );
     }
 
-    public function test_trial_user_cannot_save_template_copy(): void
+    public function test_active_trial_user_can_save_template_copy(): void
     {
         $user = User::factory()->create();
 
@@ -118,9 +118,9 @@ class SaveRoutineTemplateTest extends TestCase
                 $this->templatePayload()
             );
 
-        $response->assertForbidden();
+        $response->assertSuccessful();
 
-        $this->assertDatabaseMissing(
+        $this->assertDatabaseHas(
             'practice_routines',
             [
                 'user_id' => $user->id,
@@ -128,6 +128,49 @@ class SaveRoutineTemplateTest extends TestCase
                     $template->id,
             ]
         );
+    }
+
+    public function test_trial_user_cannot_save_template_copy_after_reaching_routine_limit(): void
+    {
+        $user = User::factory()->create(['plan' => 'free']);
+        $this->createActiveTrial($user);
+
+        for ($i = 0; $i < User::TRIAL_ROUTINE_LIMIT; $i++) {
+            $user->practiceRoutines()->create([
+                'name' => 'Existing routine ' . $i,
+                'position' => $i,
+                'is_default' => $i === 0,
+            ]);
+        }
+
+        $template = $this->createTemplate();
+
+        $this->actingAs($user)
+            ->postJson(route('routines.save-copy', ['routineTemplate' => $template]), $this->templatePayload())
+            ->assertUnprocessable();
+
+        $this->assertDatabaseMissing('practice_routines', [
+            'user_id' => $user->id,
+            'routine_template_id' => $template->id,
+        ]);
+        $this->assertSame(User::TRIAL_ROUTINE_LIMIT, $user->practiceRoutines()->count());
+    }
+
+    public function test_paused_trial_user_cannot_save_template_copy(): void
+    {
+        $user = User::factory()->create(['plan' => 'free']);
+        $trial = $this->createActiveTrial($user);
+        $trial->forceFill(['status' => 'paused', 'paused_at' => now(), 'active_session_id' => null])->save();
+        $template = $this->createTemplate();
+
+        $this->actingAs($user)
+            ->postJson(route('routines.save-copy', ['routineTemplate' => $template]), $this->templatePayload())
+            ->assertForbidden();
+
+        $this->assertDatabaseMissing('practice_routines', [
+            'user_id' => $user->id,
+            'routine_template_id' => $template->id,
+        ]);
     }
 
     public function test_free_user_cannot_save_template_copy(): void

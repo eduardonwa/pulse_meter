@@ -28,7 +28,12 @@ export function playbackSession() {
             
             const normalizedBpm = Number(bpm)
             
-            const normalizedDuration = mode === 'drill' ? Number(duration ?? 60) : null
+            const previewLimit = Number(this.previewLimitForStep?.(this.steps?.[exerciseIndex]))
+            const isPreview = source === 'exercise' && previewLimit > 0
+            const normalizedDuration = isPreview
+                ? Math.min(previewLimit, mode === 'drill' ? Math.max(1, Number(duration ?? 60) || 60) : previewLimit)
+                : mode === 'drill' ? Number(duration ?? 60) : null
+            if (isPreview) mode = 'drill'
 
             if (!useAlphaTab) {
                 this.ensureAudioContext()
@@ -166,6 +171,9 @@ export function playbackSession() {
             this.pendingAlphaTabTracking = null
 
             window.dispatchEvent(new Event('alphatab:stop'))
+            if (wasPlaying && window.dorelogTrialExpiryPending) {
+                window.dispatchEvent(new Event('trial:playback-stopped'))
+            }
         },
         
         // BPM UPDATES

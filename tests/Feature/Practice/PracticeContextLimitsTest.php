@@ -42,4 +42,14 @@ class PracticeContextLimitsTest extends TestCase
             }
         );
     }
+    public function test_guest_practice_context_preserves_personal_limits_and_exposes_preview_limit(): void
+    {
+        $this->get(route('welcome'))
+            ->assertOk()
+            ->assertViewHas('practiceContext', fn (array $context): bool =>
+                $context['limits']['exercise_count'] === 10
+                && $context['limits']['exercise_duration_seconds'] === 300
+                && $context['limits']['practice_preview_seconds'] === 30
+            );
+    }
 }
