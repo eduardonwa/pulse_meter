@@ -71,7 +71,11 @@ class SharedRoutineController extends Controller
             'viewerHasTemplate' => $user ? $user->practiceRoutines()->where('shared_routine_id', $publication->id)->exists() : false,
             'practiceContext' => ['mode' => 'routine', 'persistence' => 'template',
                 'active_routine' => null, 'active_playlist' => null,
-                'groups' => [], 'queue' => $queue],
+                'groups' => [], 'queue' => $queue,
+                'limits' => [
+                    'exercise_duration_seconds' => $user?->exerciseDurationLimit() ?? \App\Models\User::FREE_EXERCISE_DURATION_LIMIT,
+                    'practice_preview_seconds' => in_array($viewerType, ['guest', 'free'], true) ? \App\Models\User::FREE_EXERCISE_DURATION_LIMIT : null,
+                ]],
             'pulsePresets' => \App\Models\PulsePreset::whereNull('user_id')->orderBy('id')->get(),
             'coverUrl' => null, 'initialStepName' => $original->steps->first()?->name ?? 'Exercise',
         ]);
