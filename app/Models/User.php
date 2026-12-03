@@ -26,7 +26,8 @@ use Laravel\Cashier\Billable;
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 {
-    public const FREE_EXERCISE_DURATION_LIMIT = 30;
+    public const FREE_EXERCISE_DURATION_LIMIT = 300;
+    public const ROUTINE_PREVIEW_DURATION_LIMIT = 30;
 
     public const TRIAL_EXERCISE_LIMIT = 10;    
     public const TRIAL_EXERCISE_DURATION_LIMIT = 300;
