@@ -35,8 +35,6 @@
             $nextTick(() => syncExternalValue())
         "
         @pointerdown="prepareFeedback()"
-        @touchend="prepareFeedback()"
-        @click.capture="prepareFeedback()"
         @picker:sync.window="$nextTick(() => syncExternalValue())"
     >
         <button
@@ -111,8 +109,6 @@
         "
         x-ref="scroller"
         @pointerdown="prepareFeedback()"
-        @touchend="prepareFeedback()"
-        @click.capture="prepareFeedback()"
         @picker:sync.window="$nextTick(() => syncExternalValue())"
         @scroll.throttle.16ms="updateWindowFromScroll(); @if ($livePreview) previewFromScroll(); @endif"
         @scroll.debounce.150ms="syncFromScroll()"
