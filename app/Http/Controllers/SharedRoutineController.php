@@ -74,7 +74,7 @@ class SharedRoutineController extends Controller
                 'groups' => [], 'queue' => $queue,
                 'limits' => [
                     'exercise_duration_seconds' => $user?->exerciseDurationLimit() ?? \App\Models\User::FREE_EXERCISE_DURATION_LIMIT,
-                    'practice_preview_seconds' => in_array($viewerType, ['guest', 'free'], true) ? \App\Models\User::FREE_EXERCISE_DURATION_LIMIT : null,
+                    'practice_preview_seconds' => in_array($viewerType, ['guest', 'free'], true) ? \App\Models\User::ROUTINE_PREVIEW_DURATION_LIMIT : null,
                 ]],
             'pulsePresets' => \App\Models\PulsePreset::whereNull('user_id')->orderBy('id')->get(),
             'coverUrl' => null, 'initialStepName' => $original->steps->first()?->name ?? 'Exercise',
