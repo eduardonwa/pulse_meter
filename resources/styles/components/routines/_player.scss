@@ -150,10 +150,13 @@
             margin-block-start: auto;
 
             &[data-type="outline"] {
+                background: transparent;
                 color: $color-neutral-100;
+                border: 1px solid hsl(var(--neutral-000) / .65);
 
-                &:hover, &:focus {
-                    color: $color-neutral-800;
+                &:is(:hover, :focus) {
+                    background: hsl(var(--neutral-000) / .08);
+                    color: $color-neutral-100;
                 }
             }
         }
