@@ -27,12 +27,16 @@
             },
             disabled: () => {{ $disabled }},
             format: {{ $format }},
+            feedback: @js($options === 'bpmOptions'),
         })"
         x-effect="
             options = {{ $options }};
             {{ $model }};
             $nextTick(() => syncExternalValue())
         "
+        @pointerdown="prepareFeedback()"
+        @touchend="prepareFeedback()"
+        @click.capture="prepareFeedback()"
         @picker:sync.window="$nextTick(() => syncExternalValue())"
     >
         <button
@@ -98,6 +102,7 @@
             },
             disabled: () => {{ $disabled }},
             format: {{ $format }},
+            feedback: @js($options === 'bpmOptions'),
         })"
         x-effect="
             options = {{ $options }};
@@ -105,6 +110,9 @@
             $nextTick(() => syncExternalValue())
         "
         x-ref="scroller"
+        @pointerdown="prepareFeedback()"
+        @touchend="prepareFeedback()"
+        @click.capture="prepareFeedback()"
         @picker:sync.window="$nextTick(() => syncExternalValue())"
         @scroll.throttle.16ms="updateWindowFromScroll()"
             @scroll.debounce.150ms="syncFromScroll()"
