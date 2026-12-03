@@ -1,5 +1,11 @@
 // A short, quiet UI tick, independent of the metronome's audio engine.
 let context
+
+export function usePickerAudioContext(audioContext) {
+    if (audioContext && context !== audioContext) {
+        context = audioContext
+    }
+}
 let lastTick = -Infinity
 let pendingTick = false
 
@@ -9,7 +15,7 @@ function isTouchDevice() {
 }
 
 export function unlockPickerAudio() {
-    if (!isTouchDevice()) return
+    if (typeof window === 'undefined') return
     try {
         const Audio = window.AudioContext || window.webkitAudioContext
         if (!Audio) return
