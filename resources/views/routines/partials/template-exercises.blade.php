@@ -41,26 +41,7 @@
                     :class="{'routine-player__exercise-trigger--active': activeExerciseIndex === {{ $loop->index }}}"
                     :aria-pressed="(activeExerciseIndex === {{ $loop->index }}).toString()"
 
-                    @if (in_array($viewerType, ['trial', 'pro', 'lifetime'], true))
-                        @click="
-                            activeExerciseIndex === {{ $loop->index }} && isPlaying
-                                ? stop('manual')
-                                : startExercise({{ $loop->index }})
-                        "
-                    @elseif ($step->alpha_tex)
-                        @click="
-                            hearing || audioPreparing
-                                ? stopPlayback()
-                                : previewTemplateExercise(
-                                    {{ $loop->index }},
-                                    $refs.alphaTab
-                                )
-                        "
-                    @elseif (! empty($isShared))
-                        @click="startExercise({{ $loop->index }})"
-                    @else
-                        disabled
-                    @endif
+                    @click="activeExerciseIndex === {{ $loop->index }} && isPlaying ? stop('manual') : startExercise({{ $loop->index }})"
                 >
                     <span class="routine-player__exercise-position">
                         {{ str($loop->iteration)->padLeft(2, '0') }}
@@ -81,7 +62,9 @@
                     <span class="routine-player__exercise-metadata">
                         <span>{{ $step->bpm }} BPM</span>
 
-                        @if ($durationLabel)
+                        @if (in_array($viewerType, ['guest', 'free'], true))
+                            <span x-text="getStepTimeLabel(steps[{{ $loop->index }}], {{ $loop->index }})"></span>
+                        @elseif ($durationLabel)
                             <span
                                 @if ($step->mode === 'drill' && in_array($viewerType, ['trial', 'pro', 'lifetime'], true))
                                     x-text=" isPlaying && activeExerciseIndex === {{ $loop->index }} && remaining !== null
@@ -98,7 +81,7 @@
                         @endif
                     </span>
 
-                    @if (in_array($viewerType, ['trial', 'pro', 'lifetime'], true))
+                    @if (true)
                         <x-heroicon-o-stop
                             class="routine-player__exercise-icon"
                             width="18"
@@ -121,23 +104,6 @@
                                 || activeExerciseIndex !== {{ $loop->index }}
                             "
                         />
-                    @else
-                        <x-heroicon-o-stop
-                            class="routine-player__exercise-icon"
-                            width="18"
-                            height="18"
-                            aria-hidden="true"
-                            x-show="hearing"
-                            x-cloak
-                        />
-
-                        <x-heroicon-o-play
-                            class="routine-player__exercise-icon"
-                            width="18"
-                            height="18"
-                            aria-hidden="true"
-                            x-show="!hearing"
-                        />
                     @endif
                 </button>
 
@@ -146,7 +112,7 @@
                         @click="toggleDetails(
                             $refs.alphaTab,
                             $nextTick,
-                            {{ in_array($viewerType, ['trial', 'pro', 'lifetime'], true) ? 'false' : 'true' }}
+                            {{ in_array($viewerType, ['trial', 'pro', 'lifetime'], true) ? 'false' : 'false' }}
                         )"
                     >
                         <span x-text="detailsOpen ? 'Hide exercise' : 'View exercise'">View exercise</span>
@@ -167,7 +133,7 @@
                                         ? stopPlayback()
                                         : hearing
                                             ? stopPlayback()
-                                            : playPause($refs.alphaTab)
+                                            : {{ in_array($viewerType, ['guest', 'free'], true) ? 'startExercise(' . $loop->index . ')' : 'playPause($refs.alphaTab)' }}
                                 "
                             >
                                 <span x-text="audioPreparing ? 'Preparing audio…' : (hearing ? 'Stop' : 'Preview')">Preview</span>
@@ -178,4 +144,5 @@
             </li>
         @endforeach
     </ol>
+    <x-ui.practice-preview-cta :viewer-type="$viewerType" />
 </section>
