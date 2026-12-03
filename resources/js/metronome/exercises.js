@@ -839,7 +839,10 @@ export function exercises() {
                 );
 
                 this.stop();
-                this.openPracticeReviewModal();
+                this.currentIndex = 0;
+                this.mobileExpandedIndex = 0;
+                if (!this.isTemplatePlayback) this.openPracticeReviewModal();
+                else { this.isWaitingForNextExercise = false; this.nextExerciseIndex = null; }
                 return;
             }
 
