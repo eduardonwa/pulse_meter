@@ -57,6 +57,7 @@
         @endif
         
         @keydown.window="handleKeydown($event)"
+        @trial:expiration-check.window="if (isPlaying && playbackSource === 'exercise' && remaining > 0 && !pendingAlphaTabStart) $event.detail.remainingSeconds = remaining"
         @click.window="handleToolTetherClick($event)"
         @pointermove.window="handleToolTetherPointerMove($event)"
 
