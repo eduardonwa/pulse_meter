@@ -1,9 +1,13 @@
+import { pickerFeedback, unlockPickerAudio } from './picker-feedback.js'
+
 export function numberPicker({
     options,
     getValue,
     setValue,
     disabled = () => false,
     format = value => value,
+    feedback = false,
+    onFeedback = pickerFeedback,
 }) {
     return {
         // PICKER CONFIGURATION
@@ -17,6 +21,16 @@ export function numberPicker({
         isSyncingScroll: false,
         hasSyncedInitialValue: false,
         previewValue: null,
+        feedbackIndex: -1,
+
+        prepareFeedback() {
+            if (feedback && !this.disabled()) unlockPickerAudio()
+        },
+        feedbackForIndex(index) {
+            if (!feedback || index < 0 || index >= this.options.length || index === this.feedbackIndex) return
+            this.feedbackIndex = index
+            onFeedback()
+        },
 
         // Mount only the options surrounding the current scroll position.
         windowStart: 0,
@@ -39,7 +53,9 @@ export function numberPicker({
         updateWindowFromScroll() {
             const scroller = this.getScroller()
             if (!scroller.clientHeight || this.isSyncingScroll) return
-            this.updateWindowForIndex(Math.round(scroller.scrollTop / this.optionHeight))
+            const index = Math.round(scroller.scrollTop / this.optionHeight)
+            this.updateWindowForIndex(index)
+            if (this.hasSyncedInitialValue && !this.disabled()) this.feedbackForIndex(index)
         },
         measureOptionHeight() {
             const height = this.getScroller().querySelector('.picker-option')?.offsetHeight
@@ -143,6 +159,7 @@ export function numberPicker({
 
             const value = Number(this.options[nextIndex])
 
+            this.feedbackForIndex(nextIndex)
             this.scrollToIndex(nextIndex)
             this.setValue(value)
         },
@@ -186,6 +203,7 @@ export function numberPicker({
                 return
             }
 
+            this.feedbackIndex = index
             this.isSyncingScroll = true
             this.updateWindowForIndex(index)
 
@@ -266,6 +284,7 @@ export function numberPicker({
                 return
             }
 
+            if (index !== this.getCurrentIndex()) this.feedbackForIndex(index)
             this.scrollToIndex(index)
             this.setValue(Number(option))
         },
