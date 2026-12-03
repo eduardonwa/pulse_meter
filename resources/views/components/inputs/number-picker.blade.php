@@ -27,7 +27,7 @@
             },
             disabled: () => {{ $disabled }},
             format: {{ $format }},
-            feedback: @js($options === 'bpmOptions'),
+            feedback: {{ $options === 'bpmOptions' ? 'true' : 'false' }},
         })"
         x-effect="
             options = {{ $options }};
@@ -102,7 +102,7 @@
             },
             disabled: () => {{ $disabled }},
             format: {{ $format }},
-            feedback: @js($options === 'bpmOptions'),
+            feedback: {{ $options === 'bpmOptions' ? 'true' : 'false' }},
         })"
         x-effect="
             options = {{ $options }};
@@ -114,11 +114,8 @@
         @touchend="prepareFeedback()"
         @click.capture="prepareFeedback()"
         @picker:sync.window="$nextTick(() => syncExternalValue())"
-        @scroll.throttle.16ms="updateWindowFromScroll()"
-            @scroll.debounce.150ms="syncFromScroll()"
-        @if ($livePreview)
-            @scroll.throttle.16ms="previewFromScroll()"
-        @endif
+        @scroll.throttle.16ms="updateWindowFromScroll(); @if ($livePreview) previewFromScroll(); @endif"
+        @scroll.debounce.150ms="syncFromScroll()"
     >
         <div class="picker-spacer" aria-hidden="true" :style="`height: ${topSpacerHeight}px; flex-shrink: 0`"></div>
             <template x-for="option in visibleOptions" :key="option">
