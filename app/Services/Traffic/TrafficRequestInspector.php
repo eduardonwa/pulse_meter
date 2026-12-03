@@ -51,6 +51,7 @@ class TrafficRequestInspector
     private array $knownAppAssets = [
         '/favicon.ico',
         '/favicon.svg',
+        '/site-v3.webmanifest',
         '/robots.txt',
         '/click.wav',
         '/accent.wav',
