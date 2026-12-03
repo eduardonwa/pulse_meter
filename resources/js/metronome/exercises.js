@@ -215,7 +215,7 @@ export function exercises() {
                 mode: this.stepForm.mode,
 
                 duration_seconds:
-                    this.stepForm.mode === "drill" ? duration : null,
+                    this.stepForm.mode === "drill" ? Math.max(1, Math.min(duration, this.maxExerciseDurationSeconds)) : null,
                 ...(this.stepForm.alpha_tex !== undefined ? { alpha_tex: this.stepForm.alpha_tex } : {}),
             };
         },
@@ -289,13 +289,13 @@ export function exercises() {
                 name: `Exercise ${this.steps.length + 1}`,
                 bpm: this.metronome.bpm,
                 mode: "drill",
-                duration_seconds: 60,
+                duration_seconds: Math.min(60, this.maxExerciseDurationSeconds),
                 time_signature_numerator: 4,
                 time_signature_denominator: 4,
             };
 
-            this.stepFormMinutes = 1;
-            this.stepFormSeconds = 0;
+            this.stepFormMinutes = Math.floor(this.stepForm.duration_seconds / 60);
+            this.stepFormSeconds = this.stepForm.duration_seconds % 60;
 
             this.stepFormInitial = this.getStepFormPayload();
         },
@@ -343,9 +343,9 @@ export function exercises() {
             };
 
             this.stepFormMinutes = Math.floor(
-                this.stepForm.duration_seconds / 60,
+                Math.min(this.stepForm.duration_seconds, this.maxExerciseDurationSeconds) / 60,
             );
-            this.stepFormSeconds = this.stepForm.duration_seconds % 60;
+            this.stepFormSeconds = Math.min(this.stepForm.duration_seconds, this.maxExerciseDurationSeconds) % 60;
             this.stepFormInitial = this.getStepFormPayload();
 
             this.openStepFormModal();
@@ -600,7 +600,9 @@ export function exercises() {
             // Keep the mobile card in sync with manual and automatic playback.
             this.mobileExpandedIndex = index
 
-            const configuredDuration = step.mode === 'drill' ? Number(step.duration_seconds ?? 60) : null
+            const configuredDuration = this.practicePreviewSeconds
+                ? Math.min(this.practicePreviewSeconds, step.mode === 'drill' ? Number(step.duration_seconds ?? 60) : this.practicePreviewSeconds)
+                : step.mode === 'drill' ? Number(step.duration_seconds ?? 60) : null
 
             /*
              * Esto pertenece al contexto del ejercicio,
@@ -751,6 +753,13 @@ export function exercises() {
         getStepTimeLabel(step, index) {
             if (!step) {
                 return "";
+            }
+
+            if (this.practicePreviewSeconds) {
+                const full = step.mode === "drill" ? Number(step.duration_seconds ?? 60) : null;
+                const preview = Math.min(this.practicePreviewSeconds, full ?? this.practicePreviewSeconds);
+                const remaining = this.activeExerciseIndex === index && this.isPlaying ? this.remaining ?? preview : preview;
+                return `${this.formatTime(remaining)} preview / ${full === null ? "Classic" : this.formatTime(full)}`;
             }
 
             if (step.mode === "classic") {
