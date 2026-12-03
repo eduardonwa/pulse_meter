@@ -102,7 +102,7 @@ Route::patch('/shared/{sharedRoutine}/toggle', [SharedRoutineController::class, 
     ->middleware('auth')->name('shared.toggle');
 
 Route::post('/shared/{sharedRoutine}/save-copy', [SharedRoutineController::class, 'saveCopy'])
-    ->middleware(['auth', 'can:use-paid-pro'])->name('shared.save-copy');
+    ->middleware(['auth', 'can:use-pro'])->name('shared.save-copy');
 
 // CHECKOUT
 Route::post(
@@ -244,5 +244,5 @@ Route::post(
     '/routines/{routineTemplate}/save-copy',
     SaveRoutineTemplateController::class
 )
-    ->middleware(['auth', 'can:use-paid-pro'])
+    ->middleware(['auth', 'can:use-pro'])
     ->name('routines.save-copy');
