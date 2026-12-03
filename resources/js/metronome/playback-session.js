@@ -171,6 +171,9 @@ export function playbackSession() {
             this.pendingAlphaTabTracking = null
 
             window.dispatchEvent(new Event('alphatab:stop'))
+            if (wasPlaying && window.dorelogTrialExpiryPending) {
+                window.dispatchEvent(new Event('trial:playback-stopped'))
+            }
         },
         
         // BPM UPDATES
