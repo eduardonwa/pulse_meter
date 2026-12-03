@@ -38,18 +38,8 @@
 <x-layouts.dorelog>
     <main class="routine-player"
 
-        @if (in_array($viewerType, ['trial', 'pro', 'lifetime'], true))
-            x-data="routinePlayer(
-                @js($practiceContext),
-                @js($pulsePresets)
-            )"
-
-            @keydown.window="handleKeydown($event)"
-        @else
-            x-data="routineTemplateGuest({
-                steps: @js($practiceContext['queue'])
-            })"
-        @endif
+        x-data="routinePlayer(@js($practiceContext), @js($pulsePresets))"
+        @keydown.window="handleKeydown($event)"
 
         data-template-title="{{ $routine->title }}"
         
@@ -98,9 +88,7 @@
             </div>
         </div>
         
-        @if (in_array( $viewerType, ['trial', 'pro', 'lifetime'], true))
-            <x-windows.advance-modal />
-        @endif
+        <x-windows.advance-modal />
 
         <x-windows.confirm-modal />
     </main>
