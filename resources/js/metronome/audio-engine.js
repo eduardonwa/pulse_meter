@@ -1,3 +1,5 @@
+import { usePickerAudioContext } from './picker-feedback.js'
+
 export function audioEngine() {
     return {
         audioContext: null,
@@ -36,6 +38,7 @@ export function audioEngine() {
         // AUDIO CONTEXT
         ensureAudioContext() {
             this.audioContext ??= new AudioContext()
+            usePickerAudioContext(this.audioContext)
         },
 
         async loadAudioBuffer(path) {
