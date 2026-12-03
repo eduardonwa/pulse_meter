@@ -1,4 +1,4 @@
-// A short, quiet UI tick, independent of the metronome's audio engine.
+// A short, quiet UI tick that can reuse the metronome's audio context.
 let context
 
 export function usePickerAudioContext(audioContext) {
@@ -8,21 +8,6 @@ export function usePickerAudioContext(audioContext) {
 }
 let lastTick = -Infinity
 let pendingTick = false
-let debugPanel
-let attempts = 0
-let played = 0
-
-function debug(message) {
-    if (typeof window === 'undefined' || !new URLSearchParams(window.location.search).has('picker-debug')) return
-    if (!debugPanel && document.body) {
-        debugPanel = document.createElement('div')
-        debugPanel.style.cssText = 'position:fixed;bottom:85px;left:8px;right:8px;z-index:2147483647;background:#111;color:#fff;padding:10px;font:12px monospace;border:1px solid #777;pointer-events:none'
-        document.body.append(debugPanel)
-    }
-    if (debugPanel) debugPanel.textContent = `Picker: ${attempts} · audio: ${context?.state ?? "none"} · scheduled: ${played} · ${message}`
-}
-
-
 function isTouchDevice() {
     return typeof window !== 'undefined' &&
         (navigator.maxTouchPoints > 0 || window.matchMedia?.('(any-pointer: coarse)').matches === true)
@@ -40,18 +25,15 @@ export function unlockPickerAudio() {
                     pendingTick = false
                     playTick()
                 }
-            }).catch(error => debug(`resume: ${error.message}`))
+            }).catch(() => {})
         }
-    } catch (error) {
-        debug(`unlock: ${error.message}`)
+    } catch {
         // Feedback is optional; never interrupt picker interaction.
     }
 }
 
 export function pickerFeedback() {
     if (typeof window === 'undefined') return
-    attempts++
-    debug('value changed')
     const now = performance.now()
     if (now - lastTick < 35) return
     lastTick = now
@@ -78,28 +60,23 @@ function playTick() {
         const oscillator = context.createOscillator()
         const gain = context.createGain()
         oscillator.type = 'sine'
-        oscillator.frequency.setValueAtTime(1400, start)
-        oscillator.frequency.exponentialRampToValueAtTime(650, start + 0.014)
+        oscillator.frequency.setValueAtTime(1900, start)
+        oscillator.frequency.exponentialRampToValueAtTime(1400, start + 0.009)
         gain.gain.setValueAtTime(0.0001, start)
-        gain.gain.exponentialRampToValueAtTime(0.25, start + 0.002)
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.060)
+        gain.gain.exponentialRampToValueAtTime(0.085, start + 0.0015)
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.019)
         oscillator.connect(gain)
         gain.connect(context.destination)
         oscillator.onended = () => { oscillator.disconnect(); gain.disconnect() }
         oscillator.start(start)
-        oscillator.stop(start + 0.065)
-        played++
-        debug('tick scheduled')
-    } catch (error) {
-        debug(`play: ${error.message}`)
+        oscillator.stop(start + 0.022)
+    } catch {
         // Audio feedback must not affect the selected value.
     }
 }
 
 // Unlock during a trusted gesture anywhere in the app, including before a wheel scroll.
 if (typeof document !== 'undefined') {
-    document.addEventListener('DOMContentLoaded', () => debug('loaded'), { once: true })
-    debug('loaded')
     for (const type of ['touchend', 'pointerup', 'click']) {
         document.addEventListener(type, unlockPickerAudio, { capture: true, passive: true })
     }
