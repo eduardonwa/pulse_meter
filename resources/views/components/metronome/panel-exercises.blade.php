@@ -57,9 +57,10 @@
                 </div>
 
                 <div class="routine__footer">
-                    <button class="button" data-type="icon-text" type="button" data-onboarding-add-exercise :disabled="steps.length >= maxSteps" @click="openAddStepModal()">
+                    <button class="button" data-type="icon-text" type="button" data-onboarding-add-exercise @click="steps.length >= maxSteps ? $dispatch('open-pro-upsell', { reason: 'exercise' }) : openAddStepModal()">
                         <x-heroicon-o-plus-circle />
                         Add Exercise
+                        <span x-show="steps.length >= maxSteps" x-cloak class="badge badge--upsell-pro">Pro</span>
                     </button>
                 </div>
 
