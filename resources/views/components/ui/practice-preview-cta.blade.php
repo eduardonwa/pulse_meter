@@ -1,27 +1,31 @@
 @props(['viewerType'])
 
-@if (in_array($viewerType, ['guest', 'free'], true))
-    <section class="trial-mode-banner">
-        <div>
-            <strong>Practice the full routine</strong>
-            <p>Preview each exercise for up to 30 seconds.</p>
-        </div>
+@php
+    $trial = $viewerType === 'free' ? auth()->user()?->trialEntitlement()->first() : null;
+    $showPreviewCta = $viewerType === 'guest'
+        || ($viewerType === 'free' && (! $trial || in_array($trial->status, ['completed', 'expired'], true)));
+@endphp
+
+@if ($showPreviewCta)
+    <section class="practice-preview-cta">
+        <strong>Practice the full routine</strong>
         @guest
-            <a class="button" href="{{ route('register') }}">Create a free account</a>
-            <p>Register to try the full practice experience with Trial Mode.</p>
+            <p>Create a free account to try Dorelog's advanced features for one hour. Pause your trial anytime and pick up where you left off.</p>
+            <a class="button" data-type="outline" href="{{ route('register') }}">Create a free account</a>
         @else
-            @php($trial = auth()->user()->trialEntitlement()->first())
-            @if (! $trial && auth()->user()->hasVerifiedEmail())
-                <form method="POST" action="{{ route('trial.activate') }}">
-                    @csrf
-                    <button class="button" type="submit">Activate Trial Mode</button>
-                </form>
-            @elseif (! $trial)
-                <a class="button" href="{{ route('verification.notice') }}">Verify your email to try Trial Mode</a>
-            @elseif ($trial->status === 'paused')
-                <p>Resume Trial Mode from the navigation bar to practice full exercise durations.</p>
+            @if (! $trial)
+                <p>Experience Dorelog's advanced features for one hour. Pause your trial anytime and pick up where you left off.</p>
+                @if (auth()->user()->hasVerifiedEmail())
+                    <form method="POST" action="{{ route('trial.activate') }}">
+                        @csrf
+                        <button class="button" data-type="outline" type="submit">Activate Trial Mode</button>
+                    </form>
+                @else
+                    <a class="button" data-type="outline" href="{{ route('verification.notice') }}">Verify your email to try Trial Mode</a>
+                @endif
             @else
-                <a class="button" href="{{ route('billing.index') }}">Upgrade to Pro</a>
+                <p>Unlock full routines and additional practice tools with Dorelog Pro.</p>
+                <a class="button" data-type="outline" href="{{ route('billing.index') }}">Explore Pro</a>
             @endif
         @endguest
     </section>
