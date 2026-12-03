@@ -281,7 +281,7 @@ class WelcomeController extends Controller
             ],
 
             'limits' => [
-                'practice_preview_seconds' => $usesServerPersistence ? null : User::FREE_EXERCISE_DURATION_LIMIT,
+                'practice_preview_seconds' => $usesServerPersistence ? null : User::ROUTINE_PREVIEW_DURATION_LIMIT,
                 'exercise_count' =>
                     $user?->exerciseLimit()
                     ?? User::TRIAL_EXERCISE_LIMIT,
