@@ -38,30 +38,6 @@
                         </button>
                     </form>
 
-                @elseif (
-                    in_array(
-                        $trial->status,
-                        ['completed', 'expired'],
-                        true
-                    )
-                )
-                    <div
-                        class="
-                            trial-mode-status
-                            trial-mode-status--completed
-                        "
-                    >
-                        <span>
-                            Trial Mode completed
-                        </span>
-
-                        <a
-                            class="badge badge--trial-register"
-                            href="#"
-                        >
-                            Continue creating with Pro
-                        </a>
-                    </div>
                 @endif
             @endif
         @endauth
