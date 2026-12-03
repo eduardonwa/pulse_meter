@@ -28,9 +28,9 @@
                 type="button"
                 @click="useTemplateAsLocalRoutine()"
             >
-                Use this routine
+                Save routine
             </button>
-        @else
+        @endif
             <button class="routine-player__start button"
                 x-data="{ audioPreparingIndex: null }"
                 @alphatab:loading-state.window="audioPreparingIndex = $event.detail.loading ? $event.detail.index : null"
@@ -53,6 +53,5 @@
                     Start
                 </span>
             </button>
-        @endif
     </div>
 </section>
