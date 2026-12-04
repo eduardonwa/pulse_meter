@@ -54,8 +54,11 @@
         <div
             class="picker-column"
             x-ref="scroller"
+            @touchstart.passive="beginTouch()"
+            @touchend.passive="endTouch($event)"
+            @touchcancel.passive="endTouch($event)"
             @scroll.throttle.16ms="updateWindowFromScroll()"
-            @scroll.debounce.150ms="syncFromScroll()"
+            @scroll="scheduleScrollCommit()"
             @if ($hint)
                 title="{{ $hint }}"
                 aria-label="{{ $hint }}"
@@ -108,10 +111,13 @@
             $nextTick(() => syncExternalValue())
         "
         x-ref="scroller"
+            @touchstart.passive="beginTouch()"
+            @touchend.passive="endTouch($event)"
+            @touchcancel.passive="endTouch($event)"
         @pointerdown="prepareFeedback()"
         @picker:sync.window="$nextTick(() => syncExternalValue())"
         @scroll.throttle.16ms="updateWindowFromScroll(); @if ($livePreview) previewFromScroll(); @endif"
-        @scroll.debounce.150ms="syncFromScroll()"
+        @scroll="scheduleScrollCommit()"
     >
         <div class="picker-spacer" aria-hidden="true" :style="`height: ${topSpacerHeight}px; flex-shrink: 0`"></div>
             <template x-for="option in visibleOptions" :key="option">
