@@ -40,3 +40,27 @@ void bootstrap({
 }).catch(error => {
     console.error('Dorelog failed to initialize:', error)
 })
+
+// Bloqueo de zoom por pellizco en dispositivos táctiles
+const preventPinchZoom = (event) => {
+    if (event.touches.length > 1 && event.cancelable) {
+        event.preventDefault();
+    }
+};
+
+document.addEventListener('touchstart', preventPinchZoom, {
+    passive: false
+});
+
+document.addEventListener('touchmove', preventPinchZoom, {
+    passive: false
+});
+
+// Gestos específicos de WebKit (Safari/iOS)
+['gesturestart', 'gesturechange', 'gestureend'].forEach(type => {
+    document.addEventListener(type, (event) => {
+        if (event.cancelable) {
+            event.preventDefault();
+        }
+    }, { passive: false });
+});

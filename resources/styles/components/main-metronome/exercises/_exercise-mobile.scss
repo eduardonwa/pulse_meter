@@ -184,6 +184,8 @@
         background: transparent;
         border: 0;
         border-radius: 0;
+
+        overflow-anchor: none;
         overscroll-behavior-y: contain;
         scroll-snap-type: y mandatory;
         font-variant-numeric: tabular-nums;
