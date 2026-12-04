@@ -22,6 +22,23 @@ export function numberPicker({
         hasSyncedInitialValue: false,
         previewValue: null,
         feedbackIndex: -1,
+        isTouching: false,
+        scrollCommitTimer: null,
+
+        beginTouch() {
+            this.isTouching = true
+            clearTimeout(this.scrollCommitTimer)
+        },
+        endTouch(event) {
+            if (event?.targetTouches?.length) return
+            this.isTouching = false
+            this.scheduleScrollCommit()
+        },
+        scheduleScrollCommit() {
+            clearTimeout(this.scrollCommitTimer)
+            if (this.isTouching) return
+            this.scrollCommitTimer = setTimeout(() => this.syncFromScroll(), 150)
+        },
 
         prepareFeedback() {
             if (feedback && !this.disabled()) unlockPickerAudio()
@@ -105,6 +122,7 @@ export function numberPicker({
         },
 
         destroy() {
+            clearTimeout(this.scrollCommitTimer)
             this.resizeObserver?.disconnect()
             window.removeEventListener('pageshow', this.handlePageVisible)
             document.removeEventListener('visibilitychange', this.handleVisibilityChange)
@@ -175,6 +193,7 @@ export function numberPicker({
         getScroller() { return this.$refs.scroller ?? this.$el },
 
         syncExternalValue(retries = 10) {
+            if (this.isTouching) return
             const index = this.getCurrentIndex()
 
             if (index === -1) {
@@ -204,6 +223,7 @@ export function numberPicker({
         },
 
         scrollToIndex(index) {
+            if (this.isTouching) return
             const scroller = this.getScroller()
 
             if (scroller.clientHeight === 0 || scroller.scrollHeight === 0) {
@@ -215,6 +235,10 @@ export function numberPicker({
             this.updateWindowForIndex(index)
 
             requestAnimationFrame(() => {
+                if (this.isTouching) {
+                    this.isSyncingScroll = false
+                    return
+                }
                 this.measureOptionHeight()
                 scroller.scrollTop = index * this.optionHeight
 
@@ -247,6 +271,7 @@ export function numberPicker({
 
         syncFromScroll() {
             if (
+                this.isTouching ||
                 !this.hasSyncedInitialValue ||
                 this.isSyncingScroll ||
                 this.disabled()
