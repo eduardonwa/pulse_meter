@@ -29,7 +29,7 @@
                 @if ($usesServerPersistence && $routines->isNotEmpty())
                     <button class="button" data-type="icon-text" type="button" @click="$dispatch('open-practice-dialog')">
                         <span>Routines</span>
-                        <x-heroicon-o-chevron-right />
+                        <x-lucide-list-ordered />
                     </button>
                 @endif
             </div>

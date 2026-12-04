@@ -2,7 +2,7 @@
     <a href="{{ route('welcome') }}"
         class="mobile-bottom-nav__link {{ request()->routeIs('welcome') ? 'is-active' : '' }}"
         @if (request()->routeIs('welcome') && request('panel') !== 'settings') aria-current="page" @endif>
-        <x-heroicon-o-musical-note width="24" height="24" />
+        <x-lucide-focus width="24" height="24" />
         <span>Practice</span>
     </a>
     <a href="{{ route('explore.index') }}"
