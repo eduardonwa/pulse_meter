@@ -1,37 +1,14 @@
 <nav class="account-page__navigation" aria-label="Account">
-    <a data-type="outline" data-variant="link" href="{{ route('account.my-routines') }}" wire:navigate
-        @class([
-            'button',
-            'is-selected' => request()->routeIs('account.my-routines')
-        ])
-        @if (request()->routeIs('account.my-routines'))
-            aria-current="page"
-        @endif
-        >
-        My Routines
-    </a>
-
-    <a data-type="outline" data-variant="link" href="{{ route('profile.edit') }}" wire:navigate
-        @class([
-            'button',
-            'is-selected' => request()->routeIs('profile.edit'),
-        ])    
-        @if (request()->routeIs('profile.edit'))
-            aria-current="page"
-        @endif
-    >
-        Profile
-    </a>
-
-    <a  data-type="outline" data-variant="link" href="{{ route('billing.index') }}" wire:navigate
-        @class([
-            'button',
-            'is-selected' => request()->routeIs('billing.index'),
-        ])
-        @if (request()->routeIs('billing.index'))
-            aria-current="page"
-        @endif
-    >
-        Plans &amp; billing
-    </a>
+    @foreach ([
+        ['route' => 'account.my-routines', 'label' => 'My Routines', 'icon' => 'heroicon-o-musical-note'],
+        ['route' => 'profile.edit', 'label' => 'Profile', 'icon' => 'heroicon-o-user'],
+        ['route' => 'billing.index', 'label' => 'Plans & billing', 'icon' => 'heroicon-o-credit-card'],
+    ] as $item)
+        <a href="{{ route($item['route']) }}" wire:navigate
+            @class(['account-page__link', 'is-selected' => request()->routeIs($item['route'])])
+            @if (request()->routeIs($item['route'])) aria-current="page" @endif>
+            <x-dynamic-component :component="$item['icon']" width="20" height="20" aria-hidden="true" />
+            <span>{{ $item['label'] }}</span>
+        </a>
+    @endforeach
 </nav>
