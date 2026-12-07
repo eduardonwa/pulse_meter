@@ -24,6 +24,24 @@
         display: block;
     }
 
+    // Keep the native dialog in the top layer during its exit transition.
+    @media (prefers-reduced-motion: no-preference) {
+        transition: transform 220ms ease-in, display 220ms allow-discrete,
+            overlay 220ms allow-discrete;
+        transform: translateX(100%);
+
+        &[open] {
+            transform: translateX(0);
+            transition-timing-function: ease-out;
+        }
+
+        @starting-style {
+            &[open] {
+                transform: translateX(100%);
+            }
+        }
+    }
+
     &__panel {
         display: flex;
         flex-direction: column;
