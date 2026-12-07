@@ -43,6 +43,31 @@ class RoutineInsightsTest extends TestCase
         $this->assertModelMissing($note);
     }
 
+    public function test_only_one_general_insight_is_allowed_but_exercise_insights_are_unlimited(): void
+    {
+        $user = User::factory()->create(['plan' => 'pro']);
+        $routine = $this->routine($user);
+        $step = $this->step($routine);
+        $url = route('account.routine-insights.index', $routine);
+
+        $this->actingAs($user)->postJson($url, ['content' => 'General'])->assertCreated();
+        $general = $routine->insights()->firstOrFail();
+        $this->postJson($url, ['content' => 'Duplicate', 'step_id' => null])
+            ->assertUnprocessable()->assertJsonValidationErrors('step_id');
+        $this->postJson($url, ['content' => 'Exercise A', 'step_id' => $step->id])->assertCreated();
+        $this->postJson($url, ['content' => 'Exercise B', 'step_id' => $step->id])->assertCreated();
+        $exercise = $routine->insights()->where('content', 'Exercise A')->firstOrFail();
+        $this->patchJson(route('account.routine-insights.update', [$routine, $exercise->id]), [
+            'content' => 'Duplicate general', 'step_id' => null,
+        ])->assertUnprocessable()->assertJsonValidationErrors('step_id');
+        $this->patchJson(route('account.routine-insights.update', [$routine, $general->id]), [
+            'content' => 'Updated general',
+        ])->assertOk()->assertJsonCount(3, 'insights');
+        $step->delete();
+        $this->assertSame(3, $routine->insights()->count());
+        $this->assertSame(1, $routine->insights()->whereNull('exercise_name')->count());
+    }
+
     public function test_deleting_an_exercise_preserves_its_insight_and_name(): void
     {
         $user = User::factory()->create(['plan' => 'pro']);

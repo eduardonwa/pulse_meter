@@ -61,7 +61,11 @@ export function registerRoutineInsights(Alpine) {
             this.error = '';
             try {
                 const result = await this.request(this.routine.url);
-                if (id === this.requestId) this.apply(result);
+                if (id === this.requestId) {
+                    this.apply(result);
+                    this.resetForm();
+                    if (this.generalInsight && !this.steps.length) this.edit(this.generalInsight);
+                }
             } catch (error) {
                 if (id === this.requestId) {
                     this.error = error.message;
@@ -72,10 +76,20 @@ export function registerRoutineInsights(Alpine) {
             }
         },
 
+        get generalInsight() {
+            return this.insights.find(note => note.step_id === null && note.exercise_name === null);
+        },
+
         resetForm() {
             this.editing = null;
-            this.stepId = '';
+            this.stepId = this.generalInsight && this.steps.length ? String(this.steps[0].id) : '';
             this.content = '';
+        },
+
+        selectContext() {
+            if (this.stepId === '' && this.generalInsight && !this.editing) {
+                this.edit(this.generalInsight);
+            }
         },
 
         edit(note) {
@@ -88,6 +102,10 @@ export function registerRoutineInsights(Alpine) {
 
         async save() {
             if (!canUseInsights || this.busy || this.loading || this.loadFailed || !this.content.trim()) return;
+            if (this.stepId === '' && this.generalInsight && this.editing?.id !== this.generalInsight.id) {
+                this.error = 'Edit the existing general insight instead.';
+                return;
+            }
             this.busy = true;
             this.error = '';
             const data = { content: this.content };
@@ -100,6 +118,7 @@ export function registerRoutineInsights(Alpine) {
             try {
                 this.apply(await this.request(this.editing?.url || this.routine.url, this.editing ? 'PATCH' : 'POST', data));
                 this.resetForm();
+                if (this.generalInsight && !this.steps.length) this.edit(this.generalInsight);
             } catch (error) {
                 this.error = error.message;
             } finally {

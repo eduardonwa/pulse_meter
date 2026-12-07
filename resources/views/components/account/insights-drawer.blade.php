@@ -44,8 +44,9 @@
                     <form class="insights-drawer__form" @submit.prevent="save()">
                         <h3 x-text="editing ? 'Edit insight' : 'New insight'"></h3>
                         <label for="insight-step">Related to</label>
-                        <select id="insight-step" x-model="stepId" :disabled="busy">
-                            <option value="">Entire routine</option>
+                        <select id="insight-step" x-model="stepId" :disabled="busy" @change="selectContext()">
+                            <option value="" :disabled="!!editing && !!generalInsight && editing.id !== generalInsight.id"
+                                x-text="generalInsight ? 'Entire routine (edit existing)' : 'Entire routine'">Entire routine</option>
                             <template x-for="step in steps" :key="step.id">
                                 <option :value="String(step.id)" x-text="step.name"></option>
                             </template>
@@ -57,8 +58,8 @@
                         <textarea id="insight-content" rows="4" maxlength="5000" required
                             x-model="content" x-ref="content" :disabled="busy" placeholder="What did you discover?"></textarea>
                         <button class="button" data-type="primary" type="submit" :disabled="busy || !content.trim()"
-                            x-text="busy ? 'Please wait…' : 'Save insight'">Save insight</button>
-                        <button class="button" data-type="outline" type="button" x-show="editing" :disabled="busy" @click="resetForm()">Cancel edit</button>
+                            x-text="busy ? 'Please wait…' : (editing ? 'Update insight' : 'Save insight')">Save insight</button>
+                        <button class="button" data-type="outline" type="button" :disabled="busy" @click="resetForm()" x-show="editing && (steps.length || !generalInsight)">Cancel edit</button>
                     </form>
                 </div>
             </div>
