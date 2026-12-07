@@ -1,6 +1,7 @@
 @props(['canUseInsights'])
 
 <dialog id="routine-insights-drawer" class="insights-drawer"
+    x-ref="insightsDialog"
     aria-labelledby="routine-insights-title"
     x-data="routineInsights(@js($canUseInsights), @js(csrf_token()))"
     @open-routine-insights.window="open($event.detail)"

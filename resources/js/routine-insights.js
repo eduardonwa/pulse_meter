@@ -13,19 +13,19 @@ export function registerRoutineInsights(Alpine) {
         requestId: 0,
 
         open(routine) {
-            if (this.busy || this.$el.open) return;
+            if (this.busy || this.$refs.insightsDialog.open) return;
             this.routine = routine;
             this.steps = [];
             this.insights = [];
             this.error = '';
             this.loadFailed = false;
             this.resetForm();
-            this.$el.showModal();
+            this.$refs.insightsDialog.showModal();
             if (canUseInsights) this.load();
         },
 
         close() {
-            if (!this.busy) this.$el.close();
+            if (!this.busy) this.$refs.insightsDialog.close();
         },
 
         async request(url, method = 'GET', data) {
