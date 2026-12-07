@@ -46,10 +46,9 @@
                         <h3 x-text="editing ? 'Edit insight' : 'New insight'"></h3>
                         <label for="insight-step">Related to</label>
                         <select id="insight-step" x-model="stepId" :disabled="busy" @change="selectContext()">
-                            <option value="" :disabled="!!editing && !!generalInsight && editing.id !== generalInsight.id"
-                                x-text="generalInsight ? 'Entire routine (edit existing)' : 'Entire routine'">Entire routine</option>
+                            <option value="" x-text="insightForContext('') ? 'Entire routine (edit existing)' : 'Entire routine'">Entire routine</option>
                             <template x-for="step in steps" :key="step.id">
-                                <option :value="String(step.id)" x-text="step.name"></option>
+                                <option :value="String(step.id)" x-text="step.name + (insightForContext(step.id) ? ' (edit existing)' : '')"></option>
                             </template>
                             <template x-if="editing && editing.step_id === null && editing.exercise_name">
                                 <option value="deleted" x-text="editing.exercise_name + ' (removed exercise)'"></option>
@@ -60,7 +59,7 @@
                             x-model="content" x-ref="content" :disabled="busy" placeholder="What did you discover?"></textarea>
                         <button class="button" data-type="primary" type="submit" :disabled="busy || !content.trim()"
                             x-text="busy ? 'Please wait…' : (editing ? 'Update insight' : 'Save insight')">Save insight</button>
-                        <button class="button" data-type="outline" type="button" :disabled="busy" @click="resetForm()" x-show="editing && (steps.length || !generalInsight)">Cancel edit</button>
+                        <button class="button" data-type="outline" type="button" :disabled="busy" @click="resetForm()" x-show="editing">Cancel edit</button>
                     </form>
                 </div>
             </div>

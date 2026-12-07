@@ -43,7 +43,7 @@ class RoutineInsightsTest extends TestCase
         $this->assertModelMissing($note);
     }
 
-    public function test_only_one_general_insight_is_allowed_but_exercise_insights_are_unlimited(): void
+    public function test_only_one_insight_per_routine_and_per_exercise_is_allowed(): void
     {
         $user = User::factory()->create(['plan' => 'pro']);
         $routine = $this->routine($user);
@@ -55,11 +55,20 @@ class RoutineInsightsTest extends TestCase
         $this->postJson($url, ['content' => 'Duplicate', 'step_id' => null])
             ->assertUnprocessable()->assertJsonValidationErrors('step_id');
         $this->postJson($url, ['content' => 'Exercise A', 'step_id' => $step->id])->assertCreated();
-        $this->postJson($url, ['content' => 'Exercise B', 'step_id' => $step->id])->assertCreated();
+        $this->postJson($url, ['content' => 'Duplicate exercise', 'step_id' => $step->id])
+            ->assertUnprocessable()->assertJsonValidationErrors('step_id');
+        $otherStep = $this->step($routine);
+        $this->postJson($url, ['content' => 'Exercise B', 'step_id' => $otherStep->id])->assertCreated();
         $exercise = $routine->insights()->where('content', 'Exercise A')->firstOrFail();
         $this->patchJson(route('account.routine-insights.update', [$routine, $exercise->id]), [
             'content' => 'Duplicate general', 'step_id' => null,
         ])->assertUnprocessable()->assertJsonValidationErrors('step_id');
+        $this->patchJson(route('account.routine-insights.update', [$routine, $exercise->id]), [
+            'content' => 'Duplicate exercise', 'step_id' => $otherStep->id,
+        ])->assertUnprocessable()->assertJsonValidationErrors('step_id');
+        $this->patchJson(route('account.routine-insights.update', [$routine, $exercise->id]), [
+            'content' => 'Updated exercise',
+        ])->assertOk()->assertJsonCount(3, 'insights');
         $this->patchJson(route('account.routine-insights.update', [$routine, $general->id]), [
             'content' => 'Updated general',
         ])->assertOk()->assertJsonCount(3, 'insights');

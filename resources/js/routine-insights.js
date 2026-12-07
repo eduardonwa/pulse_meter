@@ -64,7 +64,6 @@ export function registerRoutineInsights(Alpine) {
                 if (id === this.requestId) {
                     this.apply(result);
                     this.resetForm();
-                    if (this.generalInsight && !this.steps.length) this.edit(this.generalInsight);
                 }
             } catch (error) {
                 if (id === this.requestId) {
@@ -76,20 +75,22 @@ export function registerRoutineInsights(Alpine) {
             }
         },
 
-        get generalInsight() {
-            return this.insights.find(note => note.step_id === null && note.exercise_name === null);
+        insightForContext(value) {
+            return this.insights.find(note => value === ''
+                ? note.step_id === null && note.exercise_name === null
+                : note.step_id !== null && String(note.step_id) === String(value));
         },
 
         resetForm() {
-            this.editing = null;
-            this.stepId = this.generalInsight && this.steps.length ? String(this.steps[0].id) : '';
-            this.content = '';
+            this.stepId = '';
+            this.selectContext();
         },
 
         selectContext() {
-            if (this.stepId === '' && this.generalInsight && !this.editing) {
-                this.edit(this.generalInsight);
-            }
+            const note = this.insightForContext(this.stepId);
+            this.editing = note || null;
+            this.content = note?.content || '';
+            this.error = '';
         },
 
         edit(note) {
@@ -97,13 +98,14 @@ export function registerRoutineInsights(Alpine) {
             this.stepId = note.step_id !== null ? String(note.step_id) : (note.exercise_name ? 'deleted' : '');
             this.content = note.content;
             this.error = '';
-            this.$nextTick(() => this.$refs.content.focus());
+            this.$nextTick(() => this.$refs.content?.focus());
         },
 
         async save() {
             if (!canUseInsights || this.busy || this.loading || this.loadFailed || !this.content.trim()) return;
-            if (this.stepId === '' && this.generalInsight && this.editing?.id !== this.generalInsight.id) {
-                this.error = 'Edit the existing general insight instead.';
+            const existing = this.stepId === 'deleted' ? null : this.insightForContext(this.stepId);
+            if (existing && !this.editing) {
+                this.error = 'Edit the existing insight instead.';
                 return;
             }
             this.busy = true;
@@ -117,8 +119,13 @@ export function registerRoutineInsights(Alpine) {
             }
             try {
                 this.apply(await this.request(this.editing?.url || this.routine.url, this.editing ? 'PATCH' : 'POST', data));
-                this.resetForm();
-                if (this.generalInsight && !this.steps.length) this.edit(this.generalInsight);
+                if (this.stepId === 'deleted') {
+                    const updated = this.insights.find(note => note.id === this.editing?.id);
+                    if (updated) this.edit(updated);
+                    else this.resetForm();
+                } else {
+                    this.selectContext();
+                }
             } catch (error) {
                 this.error = error.message;
             } finally {

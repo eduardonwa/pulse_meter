@@ -22,10 +22,10 @@ class PracticeRoutineInsightController extends Controller
     {
         $this->authorizeRoutine($request, $practiceRoutine);
         DB::transaction(function () use ($request, $practiceRoutine) {
-            // Serialize writes for this routine, including concurrent general-note creation.
+            // Serialize writes for this routine, including concurrent note creation.
             PracticeRoutine::query()->whereKey($practiceRoutine->id)->lockForUpdate()->firstOrFail();
             $attributes = $this->attributes($request, $practiceRoutine);
-            $this->ensureGeneralNoteIsUnique($practiceRoutine, $attributes);
+            $this->ensureContextIsUnique($practiceRoutine, $attributes);
             $practiceRoutine->insights()->create($attributes);
         });
 
@@ -39,10 +39,10 @@ class PracticeRoutineInsightController extends Controller
             PracticeRoutine::query()->whereKey($practiceRoutine->id)->lockForUpdate()->firstOrFail();
             $note = $practiceRoutine->insights()->lockForUpdate()->findOrFail($insight);
             $attributes = $this->attributes($request, $practiceRoutine);
-            $this->ensureGeneralNoteIsUnique($practiceRoutine, array_replace([
-                'practice_routine_step_id' => $note->practice_routine_step_id,
-                'exercise_name' => $note->exercise_name,
-            ], $attributes), $note->id);
+            // Existing legacy duplicates can still be edited or deleted.
+            if (array_key_exists('practice_routine_step_id', $attributes)) {
+                $this->ensureContextIsUnique($practiceRoutine, $attributes, $note->id);
+            }
             $note->update($attributes);
         });
 
@@ -89,23 +89,25 @@ class PracticeRoutineInsightController extends Controller
         return $attributes;
     }
 
-    private function ensureGeneralNoteIsUnique(PracticeRoutine $routine, array $attributes, ?int $except = null): void
+    private function ensureContextIsUnique(PracticeRoutine $routine, array $attributes, ?int $except = null): void
     {
-        // A removed exercise retains its name and is not a general note.
-        if (($attributes['practice_routine_step_id'] ?? null) !== null
-            || ($attributes['exercise_name'] ?? null) !== null) {
+        $stepId = $attributes['practice_routine_step_id'] ?? null;
+
+        // Removed exercises retain independent notes, even when their names match.
+        if ($stepId === null && ($attributes['exercise_name'] ?? null) !== null) {
             return;
         }
 
         $existing = $routine->insights()
-            ->whereNull('practice_routine_step_id')
-            ->whereNull('exercise_name')
+            ->when($stepId === null,
+                fn ($query) => $query->whereNull('practice_routine_step_id')->whereNull('exercise_name'),
+                fn ($query) => $query->where('practice_routine_step_id', $stepId))
             ->when($except !== null, fn ($query) => $query->where('id', '!=', $except))
             ->exists();
 
         if ($existing) {
             throw ValidationException::withMessages([
-                'step_id' => 'This routine already has a general insight. Edit the existing insight instead.',
+                'step_id' => 'This context already has an insight. Edit the existing insight instead.',
             ]);
         }
     }
