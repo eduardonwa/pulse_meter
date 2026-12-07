@@ -46,16 +46,20 @@
                 @forelse ($myRoutines as $personal)
                     @php($share = $personal->sharedPublication)
                     <div class="shared-routine | flow">
-                        <h2 class="shared-routine__name">
-                            {{ $personal->name }}
-                            @if ($share)
-                                <span class="badge {{ $share->is_active ? 'badge--shareable-routine' : 'badge--neutral' }}">
-                                    {{ $share->is_active ? 'Public' : 'Private' }}
-                                </span>
-                            @endif
-                        </h2>
+                        <div class="shared-routine__info">
+                            <h2 class="shared-routine__name">
+                                {{ $personal->name }}
+                                @if ($share)
+                                    <span class="badge {{ $share->is_active ? 'badge--shareable-routine' : 'badge--neutral' }}">
+                                        {{ $share->is_active ? 'Public' : 'Private' }}
+                                    </span>
+                                @endif
+                            </h2>
+    
+                            <p class="shared-routine__exercises">{{ min(10, $personal->steps->count()) }} exercises</p>
 
-                        <p class="shared-routine__exercises">{{ min(10, $personal->steps->count()) }} exercises</p>
+                            <div>Add insight</div>
+                        </div>
 
                         <div class="shared-routine__actions">
                             @if ($share?->is_active)
