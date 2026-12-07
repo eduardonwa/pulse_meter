@@ -23,9 +23,15 @@
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        justify-content: space-between;
+        justify-content: flex-start;
         gap: $size-2;
+
         font-size: 14px;
+
+        .badge {
+            flex-shrink: 0;
+            cursor: default;
+        }
     }
 
     &__exercises {
@@ -34,9 +40,5 @@
 
     &__actions {
         flex-shrink: 0;
-
-        @include mq(large) {
-            align-self: center;
-        }
     }
 }
