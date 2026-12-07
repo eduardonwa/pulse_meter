@@ -5,7 +5,7 @@
     aria-labelledby="routine-insights-title"
     x-data="routineInsights(@js($canUseInsights), @js(csrf_token()))"
     @open-routine-insights.window="open($event.detail)"
-    @cancel="if (busy) $event.preventDefault()"
+    @cancel.self.prevent="close()"
     @click.self="close()"
 >
     <div class="insights-drawer__panel">
@@ -89,4 +89,13 @@
             </div>
         @endif
     </div>
+
+    @if ($canUseInsights)
+        <dialog class="insights-confirmation" x-ref="insightConfirmation"
+            aria-label="Delete insight"
+            @cancel.stop.prevent="closeConfirmModal()"
+        >
+            <x-windows.confirm-modal />
+        </dialog>
+    @endif
 </dialog>

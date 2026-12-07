@@ -11,6 +11,8 @@ export function registerRoutineInsights(Alpine) {
         busy: false,
         error: '',
         requestId: 0,
+        pendingDelete: null,
+        confirmModal: { isOpen: false, title: 'Delete this insight?', message: 'This insight will be permanently deleted.', confirmLabel: 'Delete' },
 
         open(routine) {
             if (this.busy || this.$refs.insightsDialog.open) return;
@@ -25,6 +27,10 @@ export function registerRoutineInsights(Alpine) {
         },
 
         close() {
+            if (this.confirmModal.isOpen) {
+                this.closeConfirmModal();
+                return;
+            }
             if (!this.busy) this.$refs.insightsDialog.close();
         },
 
@@ -133,8 +139,23 @@ export function registerRoutineInsights(Alpine) {
             }
         },
 
-        async remove(note) {
-            if (!canUseInsights || this.busy || !window.confirm('Delete this insight?')) return;
+        remove(note) {
+            if (!canUseInsights || this.busy || this.confirmModal.isOpen) return;
+            this.pendingDelete = note;
+            this.confirmModal.isOpen = true;
+            this.$refs.insightConfirmation.showModal();
+        },
+
+        closeConfirmModal() {
+            this.confirmModal.isOpen = false;
+            this.pendingDelete = null;
+            if (this.$refs.insightConfirmation.open) this.$refs.insightConfirmation.close();
+        },
+
+        async confirmModalAction() {
+            const note = this.pendingDelete;
+            if (!canUseInsights || this.busy || !note) return;
+            this.closeConfirmModal();
             this.busy = true;
             this.error = '';
             try {
