@@ -38,28 +38,22 @@
             }"
         ></span>
 
-        <div class="exercise-actions" x-data="{ open: false }" @click.outside="open = false">
-            <button type="button" class="button" data-type="action-exercise" :aria-expanded="open.toString()" @click.stop="open = !open">
-                <x-heroicon-o-ellipsis-horizontal />
+        <x-ui.action-menu class="exercise-row__actions" label="Exercise actions">
+            <button type="button" class="button" data-type="icon-text"
+                @click.stop="actionMenuOpen = false; openEditStepModal(index);"
+            >
+                <x-heroicon-s-pencil />
+                Edit
             </button>
 
-            <div class="exercise-actions__menu" x-show="open" x-cloak>
-                <button type="button" class="button" data-type="icon-text"
-                    @click.stop="open = false; openEditStepModal(index);"
-                >
-                    <x-heroicon-s-pencil />
-                    Edit
-                </button>
-
-                <button type="button" class="button" data-type="icon-text"
-                    :disabled="steps.length <= 1"
-                    @click.stop="open = false; openDeleteStepModal(index);"
-                >
-                    <x-heroicon-s-trash />
-                    Delete
-                </button>
-            </div>
-        </div>
+            <button type="button" class="button" data-type="icon-text"
+                :disabled="steps.length <= 1"
+                @click.stop="actionMenuOpen = false; openDeleteStepModal(index);"
+            >
+                <x-heroicon-s-trash />
+                Delete
+            </button>
+        </x-ui.action-menu>
     </div>
 </div>
 

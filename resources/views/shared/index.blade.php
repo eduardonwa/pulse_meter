@@ -45,7 +45,7 @@
 
                 @forelse ($myRoutines as $personal)
                     @php($share = $personal->sharedPublication)
-                    <div class="shared-routine | flow">
+                    <div class="shared-routine">
                         <div class="shared-routine__info">
                             <h2 class="shared-routine__name">
                                 {{ $personal->name }}
@@ -61,47 +61,49 @@
                             <div>Add insight</div>
                         </div>
 
-                        <div class="shared-routine__actions">
-                            @if ($share?->is_active)
-                                <a class="button view" data-type="icon-text" href="{{ $share->publicUrl(app()->getLocale()) }}">
-                                    <x-heroicon-o-eye width="20" height="20" />
-                                    View
-                                </a>
+                        @if ($share || $canPublish)
+                            <x-ui.action-menu class="shared-routine__actions" :label="'Sharing actions for '.$personal->name" :inline-desktop="true">
+                                @if ($share?->is_active)
+                                    <a class="button view" data-type="icon-text" href="{{ $share->publicUrl(app()->getLocale()) }}">
+                                        <x-heroicon-o-eye width="20" height="20" />
+                                        View
+                                    </a>
 
-                                <button class="button copy" data-type="icon-text" type="button" onclick="copySharedRoutineLink(@js($share->publicUrl(app()->getLocale())))">
-                                    <x-heroicon-o-clipboard width="20" height="20" />
-                                    Copy link
-                                </button>
-                            @endif
+                                    <button class="button copy" data-type="icon-text" type="button" onclick="copySharedRoutineLink(@js($share->publicUrl(app()->getLocale())))">
+                                        <x-heroicon-o-clipboard width="20" height="20" />
+                                        Copy link
+                                    </button>
+                                @endif
 
-                            @if ($share)
-                                <form method="POST" action="{{ route('shared.toggle', $share) }}">
-                                    @csrf
-                                    @method('PATCH')
-                                    <button class="button {{ $share->is_active ? 'unshare' : 'share' }}" data-type="icon-text"
-                                        type="{{ $share->is_active ? 'button' : 'submit' }}"
-                                        @if ($share->is_active)
-                                            @click="openUnshareModal($event)"
-                                        @endif
-                                    >
-                                        @if ($share->is_active)
-                                            <x-heroicon-o-lock-closed width="20" height="20"/>
-                                        @else
-                                            <x-heroicon-o-lock-open width="20" height="20"/>
-                                        @endif
-                                        {{ $share->is_active ? 'Unshare' : 'Share' }}
-                                    </button>
-                                </form>
-                            @elseif ($canPublish)
-                                <form method="POST" action="{{ route('shared.store', $personal) }}">
-                                    @csrf
-                                    <button class="button share" data-type="icon-text" type="submit">
-                                        <x-heroicon-o-lock-open width="20" height="20" />
-                                        Share
-                                    </button>
-                                </form>
-                            @endif
-                        </div>
+                                @if ($share)
+                                    <form method="POST" action="{{ route('shared.toggle', $share) }}">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button class="button {{ $share->is_active ? 'unshare' : 'share' }}" data-type="icon-text"
+                                            type="{{ $share->is_active ? 'button' : 'submit' }}"
+                                            @if ($share->is_active)
+                                                @click="openUnshareModal($event)"
+                                            @endif
+                                        >
+                                            @if ($share->is_active)
+                                                <x-heroicon-o-lock-closed width="20" height="20"/>
+                                            @else
+                                                <x-heroicon-o-lock-open width="20" height="20"/>
+                                            @endif
+                                            {{ $share->is_active ? 'Unshare' : 'Share' }}
+                                        </button>
+                                    </form>
+                                @elseif ($canPublish)
+                                    <form method="POST" action="{{ route('shared.store', $personal) }}">
+                                        @csrf
+                                        <button class="button share" data-type="icon-text" type="submit">
+                                            <x-heroicon-o-lock-open width="20" height="20" />
+                                            Share
+                                        </button>
+                                    </form>
+                                @endif
+                            </x-ui.action-menu>
+                        @endif
                     </div>
                 @empty
                     <p>You haven't created any routines yet.</p>

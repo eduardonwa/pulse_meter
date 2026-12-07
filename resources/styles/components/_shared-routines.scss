@@ -2,27 +2,29 @@
 
 .shared-routine {
     margin-block-end: $size-4;
-
     padding-block: $size-3;
-
     border-block: 1px solid hsl(var(--neutral-950) / .6);
-    
+
     & + & {
         border-block-start: 0;
         padding-block-start: 0;
     }
 
-    @include mq(large) {
-        display: flex;
-        gap: $size-4;
+    display: flex;
+    align-items: flex-start;
+    gap: $size-2;
+
+    &__info {
+        flex: 1;
+        min-width: 0;
     }
 
     &__name {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
         gap: $size-2;
-
         font-size: 14px;
     }
 
@@ -31,34 +33,10 @@
     }
 
     &__actions {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-        gap: $size-2;
+        flex-shrink: 0;
 
-        @include mq(medium) {
-            justify-content: start;
-            grid-template-columns: repeat(3, auto);
-        }
-
-        .button {
-            padding: $size-2 $size-3;
-            width: 100%;
-            border-radius: $border-radius-2;
-            border: 1px solid hsl(var(--neutral-950) / .3);
-            
-            &:hover {
-                background: hsl(var(--neutral-950) / .05);
-            }
-
-            @include mq(medium) {
-                width: fit-content;
-            }
-        }
-
-        .view {
-            &:hover {
-                color: inherit;
-            }
+        @include mq(large) {
+            align-self: center;
         }
     }
 }
