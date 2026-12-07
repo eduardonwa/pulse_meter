@@ -17,6 +17,15 @@
     &__info {
         flex: 1;
         min-width: 0;
+
+        .button[data-type="icon-text"]{
+            margin-block-start: $size-2;
+
+            padding: $size-2;
+            font-size: 13px;
+
+            border: 1px solid hsl(var(--neutral-950) / .3);
+        }
     }
 
     &__name {

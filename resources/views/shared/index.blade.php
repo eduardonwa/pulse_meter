@@ -58,7 +58,9 @@
     
                             <p class="shared-routine__exercises">{{ min(10, $personal->steps->count()) }} exercises</p>
 
-                            <div>Add insight</div>
+                            <button class="button" data-type="icon-text" type="button">
+                                <x-lucide-lightbulb /> Add insight
+                            </button>
                         </div>
 
                         @if ($share || $canPublish)
