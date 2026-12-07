@@ -58,9 +58,7 @@
     
                             <p class="shared-routine__exercises">{{ min(10, $personal->steps->count()) }} exercises</p>
 
-                            <button class="button" data-type="icon-text" type="button">
-                                <x-lucide-lightbulb /> Add insight
-                            </button>
+                            <x-account.insight-trigger :routine="$personal" :can-use-insights="$canUseInsights" />
                         </div>
 
                         @if ($share || $canPublish)
@@ -108,7 +106,12 @@
                         @endif
                     </div>
                 @empty
-                    <p>You haven't created any routines yet.</p>
+                    @if (! $canPublish)
+                        <p>Your saved routines will appear here with Dorelog Pro.</p>
+                        <a class="button" data-type="icon-text" href="{{ route('billing.index') }}">Explore Pro <x-heroicon-o-arrow-right width="16" height="16" /></a>
+                    @else
+                        <p>You haven't created any routines yet.</p>
+                    @endif
                 @endforelse
             </section>
 
@@ -119,6 +122,7 @@
                         <h2>{{ $copy->name }}</h2>
 
                         <p>{{ $copy->steps()->count() }} exercises</p>
+                        <x-account.insight-trigger :routine="$copy" :can-use-insights="$canUseInsights" />
                         @if ($copy->importedFrom?->is_active)
                             <a class="button" data-type="outline" href="{{ $copy->importedFrom->publicUrl(app()->getLocale()) }}">
                                 View original
@@ -133,6 +137,7 @@
             </section>
         </x-account.shell>
         <x-windows.confirm-modal />
+        <x-account.insights-drawer :can-use-insights="$canUseInsights" />
     </main>
     
     <script>

@@ -11,6 +11,7 @@ use App\Http\Controllers\FreeExerciseImportPreferenceController;
 use App\Http\Controllers\LocalRoutineImportController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\PracticeRoutineController;
+use App\Http\Controllers\PracticeRoutineInsightController;
 use App\Http\Controllers\PracticeRoutineStepController;
 use App\Http\Controllers\ProductEventController;
 use App\Http\Controllers\PulsePresetController;
@@ -103,6 +104,16 @@ Route::patch('/shared/{sharedRoutine}/toggle', [SharedRoutineController::class, 
 
 Route::post('/shared/{sharedRoutine}/save-copy', [SharedRoutineController::class, 'saveCopy'])
     ->middleware(['auth', 'can:use-pro'])->name('shared.save-copy');
+
+Route::middleware(['auth', 'can:use-paid-pro'])
+    ->prefix('/account/routines/{practiceRoutine}/insights')
+    ->name('account.routine-insights.')
+    ->group(function () {
+        Route::get('/', [PracticeRoutineInsightController::class, 'index'])->name('index');
+        Route::post('/', [PracticeRoutineInsightController::class, 'store'])->name('store');
+        Route::patch('/{insight}', [PracticeRoutineInsightController::class, 'update'])->name('update');
+        Route::delete('/{insight}', [PracticeRoutineInsightController::class, 'destroy'])->name('destroy');
+    });
 
 // CHECKOUT
 Route::post(

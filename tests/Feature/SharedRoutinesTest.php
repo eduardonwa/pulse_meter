@@ -91,6 +91,24 @@ class SharedRoutinesTest extends TestCase
             ->assertDontSee('Share a routine');
     }
 
+    public function test_empty_routines_page_explains_pro_storage_to_free_users(): void
+    {
+        $user = User::factory()->create(['plan' => 'free']);
+        $this->actingAs($user)->get(route('account.my-routines'))->assertOk()
+            ->assertSeeText('Your saved routines will appear here with Dorelog Pro.')
+            ->assertSeeText('Explore Pro')
+            ->assertSee('href="'.route('billing.index').'"', false)
+            ->assertDontSeeText("You haven't created any routines yet.");
+    }
+
+    public function test_empty_routines_page_retains_normal_message_for_paid_users(): void
+    {
+        $user = User::factory()->create(['plan' => 'pro']);
+        $this->actingAs($user)->get(route('account.my-routines'))->assertOk()
+            ->assertSeeText("You haven't created any routines yet.")
+            ->assertDontSeeText('Your saved routines will appear here with Dorelog Pro.');
+    }
+
     public function test_sharing_actions_use_a_single_responsive_menu(): void
     {
         $owner = User::factory()->create(['plan' => 'pro']);

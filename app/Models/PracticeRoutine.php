@@ -44,6 +44,11 @@ class PracticeRoutine extends Model
             ->orderBy('id');
     }
 
+    public function insights(): HasMany
+    {
+        return $this->hasMany(PracticeRoutineInsight::class);
+    }
+
     public function playlistItems(): HasMany
     {
         return $this->hasMany(PracticePlaylistItem::class);
