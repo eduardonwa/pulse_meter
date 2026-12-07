@@ -142,7 +142,7 @@ $form-label-font-size: 14px;
 
 $form-input-color: $body-text-color;
 $form-input-font-family: $body-font-family;
-$form-input-font-weight: $font-weight-semi-bold;
+$form-input-font-weight: 500;
 $form-input-font-size: $font-size-300;
 $form-input-background-color: $color-neutral-000;
 $form-input-border-default: 1px solid hsl(var(--neutral-950) / .4);
@@ -150,7 +150,7 @@ $form-input-border-focus: 3px solid $color-primary-400;
 $form-input-padding: $size-2;
 $form-input-border-radius: $border-radius-1;
 
-$form-placeholder-color: $color-primary-300;
+$form-placeholder-color: $color-neutral-500;
 $form-placeholder-font-family: $form-input-font-family;
 $form-placeholder-font-weight: $form-input-font-weight;
 $form-placeholder-font-size: $body-font-size;

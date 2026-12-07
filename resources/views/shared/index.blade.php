@@ -108,7 +108,7 @@
                 @empty
                     @if (! $canPublish)
                         <p>Your saved routines will appear here with Dorelog Pro.</p>
-                        <a class="button" data-type="icon-text" href="{{ route('billing.index') }}">Explore Pro <x-heroicon-o-arrow-right width="16" height="16" /></a>
+                        <a class="button" data-type="icon-text" href="{{ route('billing.index') }}">Explore Pro <x-lucide-arrow-right width="16" height="16" /></a>
                     @else
                         <p>You haven't created any routines yet.</p>
                     @endif
