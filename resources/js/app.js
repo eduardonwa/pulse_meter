@@ -10,6 +10,7 @@ import { registerArticleSearch } from './article-search'
 
 import './trial-mode'
 import { registerPracticeSettings } from './practice-settings.js'
+import { registerRoutineInsights } from './routine-insights.js'
 import { bootstrap } from './bootstrap.js'
 import { loadPracticeModules } from './practice-module-loader.js'
 
@@ -17,6 +18,7 @@ window.Alpine = Alpine
 
 registerArticleSearch(Alpine)
 registerPracticeSettings(Alpine)
+registerRoutineInsights(Alpine)
 
 void initializeProductAnalytics()
 

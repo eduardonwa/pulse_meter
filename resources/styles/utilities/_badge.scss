@@ -4,8 +4,8 @@
     display: inline-flex;
     align-items: center;
     gap: .35em;
-    padding: $size-2;
-    border-radius: $border-radius-1;
+    padding: $size-1;
+    border-radius: $border-radius-2;
     line-height: 1;
     font-weight: 500;
     white-space: nowrap;
@@ -13,7 +13,7 @@
     background: hsl(var(--extra-500) / .1);
     border: 1px solid $color-extra-500;
     color: $color-extra-700;
-    font-size: 12px !important;
+    font-size: 11px !important;
     text-transform: uppercase;
 
     svg, img { width: 1em; height: 1em; }
@@ -124,9 +124,7 @@
     }
 
     // CAN SHARE ROUTINE
-    &--shareable-routine {
-        padding: 6px;
-        
+    &--shareable-routine {        
         background: hsl(var(--primary-200) / .4);
         border-color: $color-primary-500;
         color: $color-primary-900;

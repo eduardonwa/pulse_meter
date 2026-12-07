@@ -4,14 +4,15 @@
     margin-block: $size-5;
 
     &__header {
-        font-size: 15px;
+        font-size: 14px;
+        color: $color-neutral-500;
     }
 
     &__section {
         margin-block: $size-4 $size-8;
 
         .heading-3 {
-            font-size: $font-size-500;
+            font-size: $font-size-300;
             padding-block-end: $size-4;
         }
 
@@ -27,19 +28,85 @@
         }
     }
 
-    &__navigation {
-        margin-block-end: $size-4;
+    &__shell {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: $size-1;
+        padding: $size-1;
+        background: $color-neutral-100;
+        border: 1px solid hsl(var(--neutral-950) / .1);
+        border-radius: $border-radius-3;
 
-        border-block-end: 1px solid hsl(var(--neutral-950) / .1);
-
-        .button {
-            &.is-selected {
-                background-color: hsl(var(--primary-950) / .8);
-                color: $color-primary-50;
-                border: 1px solid transparent;
-            }
+        @include mq(large) {
+            grid-template-columns: 12rem minmax(0, 1fr);
+            min-height: 32rem;
         }
     }
+
+    &__sidebar {
+        min-width: 0;
+        padding: $size-3;
+    }
+
+    &__sidebar-title {
+        font-size: $font-size-500;
+        font-weight: 600;
+        margin-block-end: $size-3;
+    }
+
+    &__panel {
+        min-width: 0;
+        background: $color-neutral-000;
+        border: 1px solid hsl(var(--neutral-950) / .12);
+        border-radius: $border-radius-3;
+        padding: $size-4;
+        overflow-wrap: anywhere;
+
+        @include mq(large) {
+            padding: $size-6;
+        }
+    }
+
+    &__navigation {
+        display: flex;
+        flex-wrap: wrap;
+        gap: $size-1;
+
+        @include mq(large) {
+            flex-direction: column;
+        }
+    }
+
+    &__link {
+        display: flex;
+        align-items: center;
+        gap: $size-2;
+        padding: $size-2;
+        color: $color-neutral-700;
+        text-decoration: none;
+        font-size: 14px;
+
+        svg {
+            flex-shrink: 0;
+        }
+
+        &:hover {
+            background: $color-neutral-200;
+        }
+
+        &:focus-visible {
+            outline: 2px solid $color-primary-600;
+            outline-offset: 2px;
+        }
+
+        &.is-selected {
+            background: $color-neutral-200;
+            color: $color-primary-950;
+            // box-shadow: inset 3px 0 0 $color-primary-600;
+            font-weight: 600;
+        }
+    }
+
 }
 
 /* BILLING */

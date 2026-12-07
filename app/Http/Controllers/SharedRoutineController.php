@@ -11,11 +11,15 @@ class SharedRoutineController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
+        $canUseInsights = $user->hasPaidProAccess();
+        $routines = $user->practiceRoutines()->withCount($canUseInsights ? ['insights'] : []);
+
         return view('shared.index', [
-            'canPublish' => $user->hasPaidProAccess(),
-            'myRoutines' => $user->practiceRoutines()->whereNull('shared_routine_id')->with(['sharedPublication', 'steps'])->orderBy('position')->get()
+            'canPublish' => $canUseInsights,
+            'canUseInsights' => $canUseInsights,
+            'myRoutines' => (clone $routines)->whereNull('shared_routine_id')->with(['sharedPublication', 'steps'])->orderBy('position')->get()
                 ->sortByDesc(fn (PracticeRoutine $routine) => (int) ($routine->sharedPublication?->is_active ?? false))->values(),
-            'imported' => $user->practiceRoutines()->whereNotNull('shared_routine_id')->with('importedFrom')->get(),
+            'imported' => (clone $routines)->whereNotNull('shared_routine_id')->with('importedFrom')->get(),
         ]);
     }
 
