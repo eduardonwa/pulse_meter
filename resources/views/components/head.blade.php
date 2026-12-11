@@ -23,6 +23,8 @@
     <meta name="twitter:title" content="{{ $title }}">
     <meta name="twitter:description" content="{{ $description }}">
     <meta name="twitter:image" content="{{ url('/og-image.png') }}">
+
+    <meta name="business-profile-verification" content="6WPwQPqSgytcF0-RHVxvWbH-qJFT2x9lM73JJUaoTIY">
     
     <link rel="canonical" href="{{ $currentUrl }}">
     
