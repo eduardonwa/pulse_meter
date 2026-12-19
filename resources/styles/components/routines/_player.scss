@@ -492,11 +492,22 @@
     isolation: isolate;
 }
 
-/* AlphaTex */
-/* cursor sobre la nota*/
+// alphaTab paints its cursor wrapper above the rendered score. Multiply
+// preserves the dark notation when the cursor passes directly over a note.
+[data-alphatab] .at-cursors,
+.tab-editor__guitar-pro-preview .at-cursors {
+    mix-blend-mode: multiply;
+}
+
+// Keep alphaTab's 3px cursor geometry (it centers this box on each beat).
+// Only paint the central 2px so the playhead is less intrusive without
+// introducing any offset or changing the native playback animation.
 .at-cursor-beat {
     width: 3px;
-    background: $color-primary-400;
+    background-color: hsl(var(--primary-400) / .75);
+    background-clip: content-box;
+    padding-inline: .5px;
+    box-sizing: border-box;
 }
 
 /* seleccion del usuario */
