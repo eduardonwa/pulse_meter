@@ -1,0 +1,27 @@
+/* Shared by the public/practice app and the Filament admin theme. */
+[data-alphatab],
+.tab-editor__guitar-pro-preview {
+    isolation: isolate;
+}
+
+/* Preserve dark notation beneath alphaTab's playback overlay. */
+[data-alphatab] .at-cursors,
+.tab-editor__guitar-pro-preview .at-cursors {
+    mix-blend-mode: multiply;
+}
+
+/*
+ * alphaTab scales its cursor box by 100 and animates transform.
+ * Independent translate keeps the visual offset in CSS pixels without
+ * replacing the library's transform or changing playback timing.
+ */
+.at-cursor-beat {
+    width: 3px;
+    translate: -8px 0;
+    background: linear-gradient(
+        to right,
+        transparent 16.6667%,
+        var(--playhead-color, #47c5ff) 16.6667% 83.3333%,
+        transparent 83.3333%
+    );
+}
