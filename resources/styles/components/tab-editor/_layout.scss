@@ -204,8 +204,7 @@
 
             .at-cursor-beat {
                 width: 3px;
-                background-color: hsl(var(--sol-600) / .8);
-                border-radius: 2px;
+                --playhead-color: hsl(var(--sol-600) / .8);
             }
         }
     }
