@@ -486,32 +486,8 @@
     }
 }
 
-// Keep AlphaTab's internal cursor layers below sticky playback controls.
-[data-alphatab],
-.tab-editor__guitar-pro-preview {
-    isolation: isolate;
-}
-
-// alphaTab paints its cursor wrapper above the rendered score. Multiply
-// preserves the dark notation when the cursor passes directly over a note.
-[data-alphatab] .at-cursors,
-.tab-editor__guitar-pro-preview .at-cursors {
-    mix-blend-mode: multiply;
-}
-
-// alphaTab scales its cursor box by 100 internally and animates transform.
-// Use the independent CSS translate property to offset the painted line by
-// real CSS pixels, without replacing alphaTab's transform or beat timing.
 .at-cursor-beat {
     --playhead-color: hsl(var(--primary-400) / .75);
-    width: 3px;
-    translate: -8px 0;
-    background: linear-gradient(
-        to right,
-        transparent 16.6667%,
-        var(--playhead-color) 16.6667% 83.3333%,
-        transparent 83.3333%
-    );
 }
 
 /* seleccion del usuario */
