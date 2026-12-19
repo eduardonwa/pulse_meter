@@ -499,15 +499,19 @@
     mix-blend-mode: multiply;
 }
 
-// Keep alphaTab's 3px cursor geometry (it centers this box on each beat).
-// Only paint the central 2px so the playhead is less intrusive without
-// introducing any offset or changing the native playback animation.
+// alphaTab scales its cursor box by 100 internally and animates transform.
+// Use the independent CSS translate property to offset the painted line by
+// real CSS pixels, without replacing alphaTab's transform or beat timing.
 .at-cursor-beat {
+    --playhead-color: hsl(var(--primary-400) / .75);
     width: 3px;
-    background-color: hsl(var(--primary-400) / .75);
-    background-clip: content-box;
-    padding-inline: .5px;
-    box-sizing: border-box;
+    translate: -8px 0;
+    background: linear-gradient(
+        to right,
+        transparent 16.6667%,
+        var(--playhead-color) 16.6667% 83.3333%,
+        transparent 83.3333%
+    );
 }
 
 /* seleccion del usuario */
