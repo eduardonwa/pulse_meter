@@ -1,6 +1,7 @@
 @import '../../../../vendor/filament/filament/resources/css/theme.css';
 
 @import '../components/traffic-analysis/traffic-analysis.css';
+@import '../../alphatab-playhead.css';
 
 @source '../../../../app/Filament/**/*';
 @source '../../../../resources/views/filament/**/*';
@@ -124,7 +125,7 @@ nav.fi-tabs[aria-label='Post settings'] {
 }
 
 .at-cursor-beat {
-    background: #47c5ff;
+    --playhead-color: #47c5ff;
 }
 
 /* TABS */
